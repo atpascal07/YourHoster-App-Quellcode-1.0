@@ -1,0 +1,35 @@
+{
+  "appId": "at.yourhoster.app",
+  "appName": "Your Hoster",
+  "webDir": "www",
+  "backgroundColor": "#05080f",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#05080f"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#05080f",
+    "scrollEnabled": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "launchAutoHide": false,
+      "backgroundColor": "#05080f",
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

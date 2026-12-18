@@ -1,0 +1,24 @@
+# Baut die unsignierte YourHoster.ipa für AltStore auf einem Mac von GitHub.
+# Start: GitHub → Actions → "iOS AltStore" → Run workflow. Die .ipa liegt danach unter "Artifacts".
+name: iOS AltStore
+on: workflow_dispatch
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Unsigniert bauen
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -archivePath build/App.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS=""
+      - name: IPA packen
+        run: |
+          mkdir -p build/Payload && cp -R build/App.xcarchive/Products/Applications/App.app build/Payload/
+          cd build && zip -qry YourHoster.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: YourHoster-ipa, path: build/YourHoster.ipa }
