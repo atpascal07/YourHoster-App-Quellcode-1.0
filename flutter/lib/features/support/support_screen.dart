@@ -18,8 +18,6 @@ class SupportScreen extends ConsumerStatefulWidget {
 
 class _SupportScreenState extends ConsumerState<SupportScreen> {
   List<dynamic> _tickets = const [];
-  List<dynamic> _categories = const [];
-  List<dynamic> _servers = const [];
   Map<String, dynamic>? _availability;
   bool _loading = true;
   Object? _error;
@@ -40,8 +38,6 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
       if (!mounted) return;
       setState(() {
         _tickets = (d.data['tickets'] as List?) ?? const [];
-        _categories = (d.data['categories'] as List?) ?? const [];
-        _servers = (d.data['servers'] as List?) ?? const [];
         _availability = d.data['availability'] as Map<String, dynamic>?;
         _loading = false;
       });
