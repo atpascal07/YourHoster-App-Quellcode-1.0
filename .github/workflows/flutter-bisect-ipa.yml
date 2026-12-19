@@ -92,11 +92,13 @@ jobs:
         if: failure()
         run: |
           if [ -f /tmp/bisect.log ]; then
-            grep -E 'error|Error|failed|FAILED|Exception|not found|No such' /tmp/bisect.log \
-              | head -10 | while IFS= read -r line; do echo "::error::[bisect] $line"; done || true
-            echo "::error::[bisect] Variante ${{ inputs.variant }} – Ende der Fehlerausgabe (vollständig: Schritt-Log)"
+            echo "::error::[bisect] === LETZTE30 ZEILEN DES BUILD-LOGS ==="
+            tail -30 /tmp/bisect.log | while IFS= read -r line; do echo "::error::[bisect] $line"; done
+            echo "::error::[bisect] === ERROR-SUCHER (case-insensitiv) ==="
+            grep -i -E 'error:|failed|exception|denied|refused|spm|package manager' /tmp/bisect.log \
+              | head -15 | while IFS= read -r line; do echo "::error::[bisect] $line"; done || true
           else
-            echo "::error::[bisect] Logdatei fehlt – Fehler vor dem tee (Schritt gar nicht gestartet?)"
+            echo "::error::[bisect] Logdatei fehlt – Fehler vor dem tee"
           fi
 
       - uses: actions/upload-artifact@v4
