@@ -93,7 +93,10 @@ class GlassTabBar extends StatelessWidget {
 
   final int currentIndex;
   final ValueChanged<int> onTap;
-  final List<BottomNavigationBarItem> items;
+
+  /// (Icon, Label) pro Tab – eigener Typ, da material_ui
+  /// `BottomNavigationBarItem` mit Widget-Icons definiert.
+  final List<(IconData, String)> items;
 
   @override
   Widget build(BuildContext context) {
@@ -137,9 +140,7 @@ class GlassTabBar extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
-                              i == currentIndex
-                                  ? items[i].activeIcon
-                                  : items[i].icon,
+                              items[i].$1,
                               size: 24,
                               color: i == currentIndex
                                   ? BrandColors.accentText
@@ -148,7 +149,7 @@ class GlassTabBar extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              items[i].label ?? '',
+                              items[i].$2,
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: i == currentIndex

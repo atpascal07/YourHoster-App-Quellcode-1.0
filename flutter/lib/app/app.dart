@@ -29,8 +29,56 @@ class YourHosterApp extends ConsumerWidget {
       target: target,
       child: DynamicColorBuilder(
         builder: (lightDynamic, darkDynamic) {
-          final dynLight = target == DesignTarget.android ? lightDynamic : null;
-          final dynDark = target == DesignTarget.android ? darkDynamic : null;
+          // Dynamic Color in die material_ui-ColorScheme-Welt übersetzen
+          // (Typen per Inference – kein Import von flutter/material nötig).
+          ColorScheme? dynLight;
+          ColorScheme? dynDark;
+          if (target == DesignTarget.android) {
+            if (lightDynamic != null) {
+              dynLight = ColorScheme.fromSeed(
+                seedColor: lightDynamic.primary,
+                brightness: Brightness.light,
+              ).copyWith(
+                primary: lightDynamic.primary,
+                onPrimary: lightDynamic.onPrimary,
+                primaryContainer: lightDynamic.primaryContainer,
+                onPrimaryContainer: lightDynamic.onPrimaryContainer,
+                secondary: lightDynamic.secondary,
+                onSecondary: lightDynamic.onSecondary,
+                secondaryContainer: lightDynamic.secondaryContainer,
+                onSecondaryContainer: lightDynamic.onSecondaryContainer,
+                tertiary: lightDynamic.tertiary,
+                onTertiary: lightDynamic.onTertiary,
+                tertiaryContainer: lightDynamic.tertiaryContainer,
+                onTertiaryContainer: lightDynamic.onTertiaryContainer,
+                surface: lightDynamic.surface,
+                onSurface: lightDynamic.onSurface,
+                surfaceContainerHighest: lightDynamic.surfaceContainerHighest,
+              );
+            }
+            if (darkDynamic != null) {
+              dynDark = ColorScheme.fromSeed(
+                seedColor: darkDynamic.primary,
+                brightness: Brightness.dark,
+              ).copyWith(
+                primary: darkDynamic.primary,
+                onPrimary: darkDynamic.onPrimary,
+                primaryContainer: darkDynamic.primaryContainer,
+                onPrimaryContainer: darkDynamic.onPrimaryContainer,
+                secondary: darkDynamic.secondary,
+                onSecondary: darkDynamic.onSecondary,
+                secondaryContainer: darkDynamic.secondaryContainer,
+                onSecondaryContainer: darkDynamic.onSecondaryContainer,
+                tertiary: darkDynamic.tertiary,
+                onTertiary: darkDynamic.onTertiary,
+                tertiaryContainer: darkDynamic.tertiaryContainer,
+                onTertiaryContainer: darkDynamic.onTertiaryContainer,
+                surface: darkDynamic.surface,
+                onSurface: darkDynamic.onSurface,
+                surfaceContainerHighest: darkDynamic.surfaceContainerHighest,
+              );
+            }
+          }
           return MaterialApp.router(
             title: 'Your Hoster',
             debugShowCheckedModeBanner: false,

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../design/design_scope.dart';
 import '../../design/ios/glass.dart';
-import '../../design/shared/app_colors.dart';
 
 /// Tab-Shell: 5 Tabs mit eigenem Navigator (Push-Stack pro Tab).
 ///
@@ -28,31 +27,11 @@ class AppShell extends StatelessWidget {
 
     final items = [
       if (isIOS) ...[
-        const BottomNavigationBarItem(
-          icon: CupertinoIcons.home,
-          activeIcon: CupertinoIcons.home,
-          label: 'Übersicht',
-        ),
-        const BottomNavigationBarItem(
-          icon: CupertinoIcons.layers_alt,
-          activeIcon: CupertinoIcons.layers_alt,
-          label: 'Dienste',
-        ),
-        const BottomNavigationBarItem(
-          icon: CupertinoIcons.question_circle,
-          activeIcon: CupertinoIcons.question_circle,
-          label: 'Support',
-        ),
-        const BottomNavigationBarItem(
-          icon: CupertinoIcons.creditcard,
-          activeIcon: CupertinoIcons.creditcard,
-          label: 'Finanzen',
-        ),
-        const BottomNavigationBarItem(
-          icon: CupertinoIcons.person_circle,
-          activeIcon: CupertinoIcons.person_circle,
-          label: 'Konto',
-        ),
+        (CupertinoIcons.home, 'Übersicht'),
+        (CupertinoIcons.layers_alt, 'Dienste'),
+        (CupertinoIcons.question_circle, 'Support'),
+        (CupertinoIcons.creditcard, 'Finanzen'),
+        (CupertinoIcons.person_circle, 'Konto'),
       ],
     ];
 
