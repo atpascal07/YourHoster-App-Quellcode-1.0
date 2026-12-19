@@ -1,4 +1,5 @@
-/* Your Hoster – App (Android, iPhone). Talks to the panel's app API, no website inside. */
+/* Your Hoster – App (Android, iPhone). Talks to the panel's app API, no website inside.
+   Rebuilt on Ionic Framework (self-hosted web components in www/ionic). */
 (() => {
     'use strict';
 
@@ -22,15 +23,68 @@
     const haptic = () => { try { P.Haptics?.impact({ style: 'LIGHT' }); } catch {} };
     const STATES = { running: 'Online', starting: 'Startet …', stopping: 'Stoppt …', offline: 'Offline', installing: 'Wird installiert …', suspended: 'Pausiert', unknown: '…' };
 
-    let toastTimer;
+    /** Read a form control's value by name (works for ion-input/ion-select/native). */
+    const fel = (root, name) => (root ? root.querySelector(`[name="${name}"]`) : null);
+    const fv = (root, name) => {
+        const el = fel(root, name);
+        if (!el) return '';
+        if (el.tagName === 'ION-CHECKBOX' || el.tagName === 'ION-TOGGLE') return !!el.checked;
+        return el.value ?? '';
+    };
+    const fc = (root, name) => !!fel(root, name)?.checked;
+
+    /** Enter inside an ion-input submits the form (native implicit submission doesn't reach shadow inputs). */
+    function bindEnter(form) {
+        form.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target && e.target.tagName === 'ION-INPUT') {
+                e.preventDefault();
+                try { form.requestSubmit(); } catch { form.querySelector('[type=submit]')?.click(); }
+            }
+        });
+    }
+
+    /** Wait until Ionic components are defined & hydrated before first render. */
+    async function ionReady() {
+        try {
+            const tags = ['ion-app', 'ion-header', 'ion-toolbar', 'ion-buttons', 'ion-button', 'ion-content', 'ion-refresher',
+                'ion-refresher-content', 'ion-list', 'ion-item', 'ion-badge', 'ion-card', 'ion-input', 'ion-select',
+                'ion-select-option', 'ion-textarea', 'ion-checkbox', 'ion-toggle', 'ion-tab-bar', 'ion-tab-button',
+                'ion-modal', 'ion-alert', 'ion-toast', 'ion-skeleton-text', 'ion-progress-bar', 'ion-segment',
+                'ion-segment-button', 'ion-label', 'ion-backdrop'];
+            await Promise.all([...new Set(tags)].map((t) => customElements.whenDefined(t)));
+            const probe = document.createElement('ion-button');
+            document.body.appendChild(probe);
+            await probe.componentOnReady();
+            probe.remove();
+        } catch { /* components may still upgrade later */ }
+    }
+
+    let toastEl = null;
     function toast(text, err = false) {
-        $('.toast')?.remove();
-        const t = document.createElement('div');
-        t.className = 'toast' + (err ? ' err' : '');
-        t.textContent = text;
+        try { toastEl?.dismiss?.(); } catch {}
+        const t = document.createElement('ion-toast');
+        t.message = String(text ?? '');
+        t.duration = 3200;
+        t.position = 'top';
+        t.cssClass = err ? 'yh-toast err' : 'yh-toast';
         document.body.appendChild(t);
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => t.remove(), 3200);
+        toastEl = t;
+        const done = () => { if (toastEl === t) toastEl = null; try { t.remove(); } catch {} };
+        t.onDidDismiss?.().then(done).catch(done);
+        t.present().catch(() => { try { t.isOpen = true; } catch {} });
+    }
+
+    /** Native-style confirm built on ion-alert. Resolves true when confirmed. */
+    function confirmDlg(msg, okLabel = 'OK') {
+        return new Promise((resolve) => {
+            const a = document.createElement('ion-alert');
+            a.message = String(msg ?? '');
+            a.buttons = [{ text: 'Abbrechen', role: 'cancel' }, { text: okLabel, role: 'ok' }];
+            a.backdropDismiss = false;
+            a.addEventListener('didDismiss', (e) => { try { a.remove(); } catch {} resolve(e?.detail?.role === 'ok'); });
+            document.body.appendChild(a);
+            a.isOpen = true;
+        });
     }
 
     /* ---------- storage ---------- */
@@ -106,14 +160,14 @@
     function tabbar(show = true) {
         let bar = $('.tabbar');
         if (!bar) {
-            bar = document.createElement('nav');
+            bar = document.createElement('ion-tab-bar');
             bar.className = 'tabbar';
-            bar.innerHTML = TABS.map(([id, label, ic]) => `<button type="button" data-tab="${id}">${icon(ic)}<span>${label}</span></button>`).join('');
+            bar.innerHTML = TABS.map(([id, label, ic]) => `<ion-tab-button data-tab="${id}" tab="${id}">${icon(ic)}<span>${label}</span></ion-tab-button>`).join('');
             bar.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { haptic(); showTab(b.dataset.tab); } });
             document.body.appendChild(bar);
         }
         bar.classList.toggle('hidden', !show);
-        $$('[data-tab]', bar).forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+        $$('[data-tab]', bar).forEach((b) => { b.selected = b.dataset.tab === tab; });
     }
 
     function newScreen(sub) {
@@ -160,23 +214,38 @@
         if (root) { root.innerHTML = ''; return TABS.find((t) => t[0] === tab)[3](root); }
     }
 
-    const backBtn = (label = 'Zurück') => `<div class="topbar"><button type="button" class="back" data-back>${icon('chevron-left')}${esc(label)}</button></div>`;
+    /* Ionic page shell: header (back/actions) + scrollable content */
+    const hdr = (back = '', actions = '') => `<ion-header class="yh-header"><ion-toolbar>${back ? `<ion-buttons slot="start"><ion-button class="yh-back" data-back>${icon('chevron-left')}<span>${esc(back)}</span></ion-button></ion-buttons>` : ''}${actions ? `<ion-buttons slot="end">${actions}</ion-buttons>` : ''}</ion-toolbar></ion-header>`;
+    const page = (inner) => `<ion-content class="yh-content">${inner}</ion-content>`;
+    const backBtn = (label = 'Zurück') => hdr(label);
+    const roundBtn = (attr, ic, label) => `<ion-button class="round" type="button" ${attr} aria-label="${esc(label)}">${icon(ic)}</ion-button>`;
+    const refresher = `<ion-refresher slot="fixed"><ion-refresher-content></ion-refresher-content></ion-refresher>`;
+    function bindRefresher(el) {
+        $('ion-refresher', el)?.addEventListener('ionrefresh', (e) => {
+            try { e.target.complete(); } catch {}
+            setTimeout(() => { if (el.isConnected) refresh(); }, 250);
+        });
+    }
     document.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) { haptic(); pop(); } });
 
-    function loading(el, n = 3) { el.insertAdjacentHTML('beforeend', '<div class="skeleton"></div>'.repeat(n)); }
+    function loading(el, n = 3) { el.insertAdjacentHTML('beforeend', '<ion-skeleton-text animated class="skeleton"></ion-skeleton-text>'.repeat(n)); }
     function failed(el, err, retry) {
         $$('.skeleton', el).forEach((s) => s.remove());
-        el.insertAdjacentHTML('beforeend', `<div class="empty">${icon(err.offline ? 'wifi-off' : 'circle-alert')}<div>${esc(err.message)}</div><button class="btn ghost" data-retry>Nochmal versuchen</button></div>`);
+        el.insertAdjacentHTML('beforeend', `<div class="empty">${icon(err.offline ? 'wifi-off' : 'circle-alert')}<div>${esc(err.message)}</div><ion-button class="btn ghost" data-retry>Nochmal versuchen</ion-button></div>`);
         $('[data-retry]', el).addEventListener('click', retry);
     }
 
+    /** Bottom sheet built on ion-modal. onReady receives (contentEl, close). */
     function sheet(html, onReady, onClose) {
-        const bg = document.createElement('div'); bg.className = 'sheet-bg';
-        const sh = document.createElement('div'); sh.className = 'sheet'; sh.innerHTML = html;
-        const close = () => { bg.remove(); sh.remove(); onClose?.(); };
-        bg.addEventListener('click', close);
-        document.body.append(bg, sh);
-        onReady?.(sh, close);
+        const modal = document.createElement('ion-modal');
+        modal.className = 'yh-sheet';
+        modal.innerHTML = `<div class="sheet">${html}</div>`;
+        let closed = false;
+        const close = () => { if (closed) return; closed = true; try { modal.isOpen = false; } catch {} };
+        modal.addEventListener('didDismiss', () => { try { modal.remove(); } catch {} try { onClose?.(); } catch {} });
+        document.body.appendChild(modal);
+        try { modal.isOpen = true; } catch {}
+        onReady?.(modal.querySelector('.sheet'), close);
         return close;
     }
 
@@ -192,33 +261,34 @@
         tabbar(false);
         const el = newScreen(false);
         let step = 'password';
-        el.innerHTML = `<form class="login" autocomplete="on" novalidate>
+        el.innerHTML = page(`<form class="login" autocomplete="on" novalidate>
             <img class="logo" src="logo.png" alt="">
             <h1 class="title" style="margin-top:0">Willkommen</h1>
             <p class="subtitle">Melde dich mit deinem Your-Hoster-Konto an.</p>
-            <label class="field"><span>E-Mail oder Benutzername</span><input class="input" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" required></label>
-            <label class="field"><span>Passwort</span><input class="input" name="password" type="password" autocomplete="current-password" required></label>
-            <label class="field" data-code hidden><span>Code aus der Authenticator-App (oder Wiederherstellungscode)</span><input class="input mono" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20"></label>
+            <div class="field"><span>E-Mail oder Benutzername</span><ion-input class="input" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" fill="solid" enterkeyhint="next"></ion-input></div>
+            <div class="field"><span>Passwort</span><ion-input class="input" name="password" type="password" autocomplete="current-password" fill="solid" enterkeyhint="go"></ion-input></div>
+            <div class="field" data-code hidden><span>Code aus der Authenticator-App (oder Wiederherstellungscode)</span><ion-input class="input mono" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" fill="solid"></ion-input></div>
             <div class="error-text" data-err></div>
-            <button class="btn" type="submit">Anmelden</button>
+            <ion-button class="btn" type="submit" expand="block">Anmelden</ion-button>
             <div class="links"><a href="#" data-web="/forgot-password">Passwort vergessen?</a><a href="#" data-web="/register">Konto erstellen</a></div>
-        </form>`;
+        </form>`);
         const form = $('form', el);
+        bindEnter(form);
         $$('[data-web]', el).forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openExternal(WEB + a.dataset.web); }));
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const btn = $('button[type=submit]', form);
+            const btn = form.querySelector('[type=submit]');
             const err = $('[data-err]', form);
             err.textContent = '';
             btn.disabled = true;
             try {
-                const body = { email: form.email.value.trim(), password: form.password.value, device: deviceName() };
-                if (step === 'code') body.code = form.code.value.trim();
+                const body = { email: String(fv(form, 'email')).trim(), password: fv(form, 'password'), device: deviceName() };
+                if (step === 'code') body.code = String(fv(form, 'code')).trim();
                 const res = await api('/login', { method: 'POST', body });
                 if (res._status === 202 && res.two_factor) {
                     step = 'code';
                     $('[data-code]', form).hidden = false;
-                    form.code.focus();
+                    fel(form, 'code')?.setFocus?.();
                     err.textContent = '';
                     return;
                 }
@@ -257,8 +327,9 @@
 
     /* ---------- Übersicht ---------- */
     async function overviewScreen(el) {
-        el.innerHTML = `<div class="topbar"><span></span><button class="round" type="button" data-notes aria-label="Mitteilungen">${icon('bell')}</button></div>
-            <h1 class="title">Übersicht</h1><p class="subtitle" data-greet>&nbsp;</p><div data-body></div>`;
+        el.innerHTML = hdr('', roundBtn('data-notes', 'bell', 'Mitteilungen')) + page(`${refresher}
+            <h1 class="title">Übersicht</h1><p class="subtitle" data-greet>&nbsp;</p><div data-body></div>`);
+        bindRefresher(el);
         $('[data-notes]', el).addEventListener('click', () => push(notificationsScreen));
         const body = $('[data-body]', el);
         loading(body);
@@ -270,9 +341,9 @@
 
         if (d.welcome) {
             const w = d.welcome;
-            body.insertAdjacentHTML('beforeend', `<div class="card"><div class="hint-head"><div class="hint-badge info">${icon('star')}</div><div><b>Erste Schritte</b><span>${w.done} von ${w.total} erledigt</span></div>
-                <button class="pill" data-wdone style="margin-left:auto">Ausblenden</button></div><div class="wbar"><span style="width:${Math.round(w.done / w.total * 100)}%"></span></div>
-                ${w.steps.map((st, i) => `<button class="row ${st.done ? '' : 'link'}" data-ws="${i}" ${st.done ? 'disabled' : ''}><span class="ri" style="color:${st.done ? 'var(--ok)' : 'var(--muted)'}">${icon(st.done ? 'circle-check' : 'circle-alert')}</span><span class="rb"><span class="rt" style="${st.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(st.label)}</span></span></button>`).join('')}</div>`);
+            body.insertAdjacentHTML('beforeend', `<ion-card class="card"><div class="hint-head"><div class="hint-badge info">${icon('star')}</div><div><b>Erste Schritte</b><span>${w.done} von ${w.total} erledigt</span></div>
+                <button class="pill" data-wdone style="margin-left:auto">Ausblenden</button></div><div class="wbar"><ion-progress-bar value="${(w.done / w.total).toFixed(3)}"></ion-progress-bar></div>
+                <ion-list lines="full" class="plain">${w.steps.map((st, i) => `<ion-item button class="row ${st.done ? '' : 'link'}" data-ws="${i}" ${st.done ? 'disabled' : ''}><span class="ri" style="color:${st.done ? 'var(--ok)' : 'var(--muted)'}">${icon(st.done ? 'circle-check' : 'circle-alert')}</span><span class="rb"><span class="rt" style="${st.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(st.label)}</span></span></ion-item>`).join('')}</ion-list></ion-card>`);
             const stepGo = { email: () => push(profileScreen), server: () => push(shopScreen), '2fa': () => push(securityScreen), page: () => showTab('services'), discord: (st) => openExternal(st.url) };
             $$('[data-ws]', body).forEach((b) => b.addEventListener('click', () => { const st = w.steps[b.dataset.ws]; stepGo[st.key]?.(st); }));
             $('[data-wdone]', body).addEventListener('click', async () => { try { await api('/welcome/done', { method: 'POST', body: {} }); refresh(); } catch (e) { toast(e.message, true); } });
@@ -280,17 +351,17 @@
         const lv = { error: ['err', 'circle-x'], warning: ['warn', 'alert-triangle'], info: ['info', 'info'] };
         if (d.hints.length) {
             const bad = d.hints.some((h) => h.level === 'error');
-            body.insertAdjacentHTML('beforeend', `<div class="card hints"><div class="hint-head"><div class="hint-badge ${bad ? 'err' : 'info'}">${icon(bad ? 'x' : 'info')}</div>
+            body.insertAdjacentHTML('beforeend', `<ion-card class="card hints"><div class="hint-head"><div class="hint-badge ${bad ? 'err' : 'info'}">${icon(bad ? 'x' : 'info')}</div>
                 <div><b>${d.hints.length === 1 ? '1 Hinweis' : d.hints.length + ' Hinweise'}</b><span>Bitte prüfe die folgenden Punkte.</span></div></div>
-                ${d.hints.map((h, i) => `<button class="row ${lv[h.level]?.[0] || 'info'}" data-hint="${i}"><span class="ri">${icon(lv[h.level]?.[1] || 'info')}</span><span class="rb"><span class="rt">${esc(h.text)}</span></span></button>`).join('')}</div>`);
+                <ion-list lines="full" class="plain">${d.hints.map((h, i) => `<ion-item button class="row ${lv[h.level]?.[0] || 'info'}" data-hint="${i}"><span class="ri">${icon(lv[h.level]?.[1] || 'info')}</span><span class="rb"><span class="rt">${esc(h.text)}</span></span></ion-item>`).join('')}</ion-list></ion-card>`);
             $$('[data-hint]', body).forEach((b) => b.addEventListener('click', () => go(d.hints[b.dataset.hint].to)));
         } else {
-            body.insertAdjacentHTML('beforeend', `<div class="card"><div class="hint-head" style="border:0;margin:0;padding:0"><div class="hint-badge ok">${icon('check')}</div><div><b>Alles in Ordnung</b><span>Keine offenen Punkte.</span></div></div></div>`);
+            body.insertAdjacentHTML('beforeend', `<ion-card class="card"><div class="hint-head" style="border:0;margin:0;padding:0"><div class="hint-badge ok">${icon('check')}</div><div><b>Alles in Ordnung</b><span>Keine offenen Punkte.</span></div></div></ion-card>`);
         }
 
-        body.insertAdjacentHTML('beforeend', `<div class="card"><div class="card-label">Monatlich</div><div class="big">${esc(d.monthly)}</div>
-            ${d.next_payment ? `<div class="row warn" style="padding:14px 0 4px"><span class="ri">${icon('clock')}</span><span class="rb"><span class="rt" style="color:var(--text)">Nächste Zahlung am ${esc(d.next_payment.label)}</span><span class="rs">${esc(d.next_payment.server)} · ${esc(d.next_payment.amount)}</span></span></div>` : ''}
-            <button class="row link" style="padding:14px 0 4px" data-order><span class="ri">${icon('plus')}</span><span class="rb"><span class="rt">Server bestellen</span></span></button></div>`);
+        body.insertAdjacentHTML('beforeend', `<ion-card class="card"><div class="card-label">Monatlich</div><div class="big">${esc(d.monthly)}</div>
+            ${d.next_payment ? `<ion-item lines="none" class="row warn"><span class="ri">${icon('clock')}</span><span class="rb"><span class="rt" style="color:var(--text)">Nächste Zahlung am ${esc(d.next_payment.label)}</span><span class="rs">${esc(d.next_payment.server)} · ${esc(d.next_payment.amount)}</span></span></ion-item>` : ''}
+            <ion-item button lines="none" class="row link" data-order><span class="ri">${icon('plus')}</span><span class="rb"><span class="rt">Server bestellen</span></span></ion-item></ion-card>`);
         $('[data-order]', body).addEventListener('click', () => push(shopScreen));
 
         body.insertAdjacentHTML('beforeend', `<h2 class="section">Deine Server <a href="#" data-all>Alle</a></h2>`);
@@ -302,17 +373,17 @@
             const st = d.status;
             const look = { ok: ['circle-check', 'var(--ok)'], warn: ['alert-triangle', 'var(--warn)'], bad: ['circle-x', 'var(--err)'], maintenance: ['settings', 'var(--info)'], unknown: ['circle-alert', 'var(--muted)'] }[st.state] || ['info', 'var(--muted)'];
             const lvl = { error: ['err', 'circle-x'], warning: ['warn', 'alert-triangle'], info: ['info', 'settings'] };
-            body.insertAdjacentHTML('beforeend', `<h2 class="section">Status</h2><div class="card tight">
-                <button class="row" data-status><span class="ri" style="color:${look[1]}">${icon(look[0])}</span>
+            body.insertAdjacentHTML('beforeend', `<h2 class="section">Status</h2><ion-list lines="full" class="card tight">
+                <ion-item button class="row" data-status><span class="ri" style="color:${look[1]}">${icon(look[0])}</span>
                 <span class="rb"><span class="rt">${esc(st.title)}</span><span class="rs">${st.state === 'ok' ? `${st.components} Dienste geprüft` : st.state === 'unknown' ? 'Die Statusseite antwortet gerade nicht' : 'Antippen für Details'}</span></span>
-                <span class="chev">${icon('external-link')}</span></button>
-                ${st.problems.map((p) => `<div class="row ${lvl[p.level]?.[0] || 'info'}"><span class="ri">${icon(lvl[p.level]?.[1] || 'info')}</span><span class="rb"><span class="rt">${esc(p.title)}</span><span class="rs">${esc(p.detail)}</span></span></div>`).join('')}
-                </div>`);
+                <span class="chev">${icon('external-link')}</span></ion-item>
+                ${st.problems.map((p) => `<ion-item lines="full" class="row ${lvl[p.level]?.[0] || 'info'}"><span class="ri">${icon(lvl[p.level]?.[1] || 'info')}</span><span class="rb"><span class="rt">${esc(p.title)}</span><span class="rs">${esc(p.detail)}</span></span></ion-item>`).join('')}
+                </ion-list>`);
             if (st.url) $('[data-status]', body).addEventListener('click', () => openExternal(st.url));
         }
         if (d.news) {
-            body.insertAdjacentHTML('beforeend', `<h2 class="section">Neuigkeiten</h2><div class="card tight"><button class="row" data-news><span class="ri">${icon('newspaper')}</span>
-                <span class="rb"><span class="rt">${esc(d.news.title)}</span><span class="rs">${d.news.version ? 'Version ' + esc(d.news.version) + ' · ' : ''}${esc(d.news.date)}</span></span><span class="chev">${icon('chevron-right')}</span></button></div>`);
+            body.insertAdjacentHTML('beforeend', `<h2 class="section">Neuigkeiten</h2><ion-list lines="full" class="card tight"><ion-item button class="row" data-news><span class="ri">${icon('newspaper')}</span>
+                <span class="rb"><span class="rt">${esc(d.news.title)}</span><span class="rs">${d.news.version ? 'Version ' + esc(d.news.version) + ' · ' : ''}${esc(d.news.date)}</span></span><span class="chev">${icon('chevron-right')}</span></ion-item></ion-list>`);
             $('[data-news]', body).addEventListener('click', () => push(changelogScreen));
         }
     }
@@ -327,12 +398,12 @@
 
     /* ---------- Dienste ---------- */
     function serverList(list, emptyText) {
-        if (!list.length) return `<div class="card"><div class="empty" style="padding:14px">${icon('server')}<div>${esc(emptyText)}</div></div></div>`;
-        return `<div class="card tight">${list.map((s) => `<button class="row" data-server="${s.id}">
+        if (!list.length) return `<ion-card class="card"><div class="empty" style="padding:14px">${icon('server')}<div>${esc(emptyText)}</div></div></ion-card>`;
+        return `<ion-list lines="full" class="card tight">${list.map((s) => `<ion-item button class="row" data-server="${s.id}">
             <span class="srv-icon">${icon('server')}</span>
             <span class="rb"><span class="rt">${esc(s.name)}</span><span class="rs">${esc([s.game, s.plan, s.owner_name ? 'von ' + s.owner_name : null].filter(Boolean).join(' · '))}</span>
             <span class="state ${s.suspended ? 'suspended' : s.ready ? 'unknown' : 'installing'}" data-state="${s.id}"><i></i>${s.suspended ? STATES.suspended : s.ready ? STATES.unknown : STATES.installing}</span></span>
-            <span class="chev">${icon('chevron-right')}</span></button>`).join('')}</div>`;
+            <span class="chev">${icon('chevron-right')}</span></ion-item>`).join('')}</ion-list>`;
     }
 
     function bindServers(root, list) {
@@ -350,8 +421,9 @@
     }
 
     async function servicesScreen(el) {
-        el.innerHTML = `<div class="topbar"><span></span><button class="round" type="button" data-order aria-label="Server bestellen">${icon('plus')}</button></div>
-            <h1 class="title">Dienste</h1><p class="subtitle">Deine Gameserver</p><div data-body></div>`;
+        el.innerHTML = hdr('', roundBtn('data-order', 'plus', 'Server bestellen')) + page(`${refresher}
+            <h1 class="title">Dienste</h1><p class="subtitle">Deine Gameserver</p><div data-body></div>`);
+        bindRefresher(el);
         $('[data-order]', el).addEventListener('click', () => push(shopScreen));
         const body = $('[data-body]', el);
         loading(body, 2);
@@ -359,11 +431,11 @@
         try { d = await api('/servers'); } catch (e) { return failed(body, e, refresh); }
         body.innerHTML = '';
         if (d.pending.length) {
-            body.insertAdjacentHTML('beforeend', `<div class="card tight">${d.pending.map((p) => `<div class="row ${p.status === 'failed' ? 'err' : 'warn'}"><span class="ri">${icon(p.status === 'failed' ? 'circle-x' : 'refresh-cw', p.status === 'failed' ? '' : 'spin')}</span>
-                <span class="rb"><span class="rt">${esc(p.name)}</span><span class="rs">${p.status === 'failed' ? 'Einrichtung fehlgeschlagen, unser Team kümmert sich' : 'Wird gerade eingerichtet …'}</span></span></div>`).join('')}</div>`);
+            body.insertAdjacentHTML('beforeend', `<ion-list lines="full" class="card tight">${d.pending.map((p) => `<ion-item lines="full" class="row ${p.status === 'failed' ? 'err' : 'warn'}"><span class="ri">${icon(p.status === 'failed' ? 'circle-x' : 'refresh-cw', p.status === 'failed' ? '' : 'spin')}</span>
+                <span class="rb"><span class="rt">${esc(p.name)}</span><span class="rs">${p.status === 'failed' ? 'Einrichtung fehlgeschlagen, unser Team kümmert sich' : 'Wird gerade eingerichtet …'}</span></span></ion-item>`).join('')}</ion-list>`);
         }
         body.insertAdjacentHTML('beforeend', serverList(d.servers, 'Du hast noch keinen Server.'));
-        if (!d.servers.length) body.insertAdjacentHTML('beforeend', `<button class="btn" data-order2>${icon('rocket')}Server bestellen</button>`);
+        if (!d.servers.length) body.insertAdjacentHTML('beforeend', `<ion-button class="btn" data-order2>${icon('rocket')}Server bestellen</ion-button>`);
         $('[data-order2]', body)?.addEventListener('click', () => push(shopScreen));
         if (d.shared.length) {
             body.insertAdjacentHTML('beforeend', `<h2 class="section">Mit dir geteilt</h2>` + serverList(d.shared, ''));
@@ -372,7 +444,7 @@
     }
 
     async function serverScreen(el, id) {
-        el.innerHTML = backBtn('Dienste') + '<div data-body></div>';
+        el.innerHTML = backBtn('Dienste') + page('<div data-body></div>');
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
@@ -384,36 +456,36 @@
                 <button class="start" data-sig="start">${icon('play')}Start</button>
                 <button class="restart" data-sig="restart">${icon('rotate-ccw')}Neustart</button>
                 <button class="stop" data-sig="stop">${icon('power')}Stopp</button></div>` : ''}
-            <div class="card" data-addr hidden><div class="card-label">Serveradresse</div><div class="address"><span class="mono sel" data-addr-v></span>
-                <button class="round" style="margin-left:auto;width:40px;height:40px;font-size:18px" data-copy aria-label="Kopieren">${icon('copy')}</button></div>
-                <div class="muted small" style="margin-top:6px">Spieler geben diese Adresse im Spiel ein.</div></div>
+            <ion-card class="card" data-addr hidden><div class="card-label">Serveradresse</div><div class="address"><span class="mono sel" data-addr-v></span>
+                <ion-button class="round" style="width:40px;height:40px;min-height:40px;font-size:18px" data-copy aria-label="Kopieren">${icon('copy')}</ion-button></div>
+                <div class="muted small" style="margin-top:6px">Spieler geben diese Adresse im Spiel ein.</div></ion-card>
             <div class="meters">
-                <div class="meter"><div class="ml">${icon('cpu')}CPU</div><div class="mv" data-m="cpu">–</div><div class="ms" data-ms="cpu">&nbsp;</div><div class="bar"><i data-b="cpu"></i></div></div>
-                <div class="meter"><div class="ml">${icon('memory-stick')}RAM</div><div class="mv" data-m="mem">–</div><div class="ms" data-ms="mem">&nbsp;</div><div class="bar"><i data-b="mem"></i></div></div>
-                <div class="meter"><div class="ml">${icon('hard-drive')}Speicher</div><div class="mv" data-m="disk">–</div><div class="ms" data-ms="disk">&nbsp;</div><div class="bar"><i data-b="disk"></i></div></div>
+                <div class="meter"><div class="ml">${icon('cpu')}CPU</div><div class="mv" data-m="cpu">–</div><div class="ms" data-ms="cpu">&nbsp;</div><div class="bar"><ion-progress-bar data-b="cpu" value="0" color="primary"></ion-progress-bar></div></div>
+                <div class="meter"><div class="ml">${icon('memory-stick')}RAM</div><div class="mv" data-m="mem">–</div><div class="ms" data-ms="mem">&nbsp;</div><div class="bar"><ion-progress-bar data-b="mem" value="0" color="primary"></ion-progress-bar></div></div>
+                <div class="meter"><div class="ml">${icon('hard-drive')}Speicher</div><div class="mv" data-m="disk">–</div><div class="ms" data-ms="disk">&nbsp;</div><div class="bar"><ion-progress-bar data-b="disk" value="0" color="primary"></ion-progress-bar></div></div>
                 <div class="meter"><div class="ml">${icon('clock')}Laufzeit</div><div class="mv" data-m="up">–</div><div class="ms" data-ms="net">&nbsp;</div></div>
             </div>
-            <div class="card" data-players hidden></div>
+            <ion-card class="card" data-players hidden></ion-card>
             <h2 class="section">Verlauf <span class="small" data-hrs style="display:flex;gap:10px"><a href="#" data-h="6">6 h</a><a href="#" data-h="24" style="font-weight:700">24 h</a><a href="#" data-h="48">48 h</a></span></h2>
-            <div class="card" data-history><div class="muted small">Lädt …</div></div>
+            <ion-card class="card" data-history><div class="muted small">Lädt …</div></ion-card>
             <h2 class="section">Verwalten</h2>
-            <div class="card tight">
-                ${can.power ? `<button class="row" data-go="console"><span class="ri">${icon('terminal')}</span><span class="rb"><span class="rt">Live-Konsole</span><span class="rs">Ausgabe live sehen, Befehle senden</span></span><span class="chev">${icon('chevron-right')}</span></button>` : ''}
+            <ion-list lines="full" class="card tight">
+                ${can.power ? `<ion-item button class="row" data-go="console"><span class="ri">${icon('terminal')}</span><span class="rb"><span class="rt">Live-Konsole</span><span class="rs">Ausgabe live sehen, Befehle senden</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>` : ''}
                 <span data-tools-rows></span>
-                ${can.backups ? `<button class="row" data-go="backups"><span class="ri">${icon('archive')}</span><span class="rb"><span class="rt">Backups</span><span class="rs">bis zu ${s.backups_limit}</span></span><span class="chev">${icon('chevron-right')}</span></button>` : ''}
-                ${can.databases ? `<button class="row" data-go="databases"><span class="ri">${icon('database')}</span><span class="rb"><span class="rt">Datenbanken</span><span class="rs">bis zu ${s.databases_limit}</span></span><span class="chev">${icon('chevron-right')}</span></button>` : ''}
-                ${s.panel_url && can.panel ? `<button class="row" data-ext="${esc(s.panel_url)}"><span class="ri">${icon('terminal')}</span><span class="rb"><span class="rt">Dateien & Live-Konsole</span><span class="rs">im Game-Panel</span></span><span class="chev">${icon('external-link')}</span></button>` : ''}
-                ${can.settings ? `<button class="row" data-go="startup"><span class="ri">${icon('settings')}</span><span class="rb"><span class="rt">Startparameter</span><span class="rs">Version, Einstellungen des Spiels</span></span><span class="chev">${icon('chevron-right')}</span></button>
-                <button class="row" data-rename><span class="ri">${icon('file-text')}</span><span class="rb"><span class="rt">Umbenennen</span></span><span class="chev">${icon('chevron-right')}</span></button>` : ''}
-                ${s.owner ? `<button class="row" data-go="members"><span class="ri">${icon('user')}</span><span class="rb"><span class="rt">Mitglieder</span><span class="rs">Freunde einladen und Rechte festlegen</span></span><span class="chev">${icon('chevron-right')}</span></button>` : ''}
-                <button class="row" data-ticket><span class="ri">${icon('life-buoy')}</span><span class="rb"><span class="rt">Hilfe zu diesem Server</span></span><span class="chev">${icon('chevron-right')}</span></button>
-            </div>
-            ${s.owner ? `<div class="card tight"><button class="row danger" data-reinstall><span class="ri">${icon('refresh-cw')}</span><span class="rb"><span class="rt">Neu installieren</span><span class="rs">Spieldateien werden ersetzt</span></span></button></div>`
-                : `<div class="card tight"><button class="row danger" data-leave><span class="ri">${icon('log-out')}</span><span class="rb"><span class="rt">Server verlassen</span><span class="rs">Gehört ${esc(s.owner_name || '')}</span></span></button></div>`}`;
+                ${can.backups ? `<ion-item button class="row" data-go="backups"><span class="ri">${icon('archive')}</span><span class="rb"><span class="rt">Backups</span><span class="rs">bis zu ${s.backups_limit}</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>` : ''}
+                ${can.databases ? `<ion-item button class="row" data-go="databases"><span class="ri">${icon('database')}</span><span class="rb"><span class="rt">Datenbanken</span><span class="rs">bis zu ${s.databases_limit}</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>` : ''}
+                ${s.panel_url && can.panel ? `<ion-item button class="row" data-ext="${esc(s.panel_url)}"><span class="ri">${icon('terminal')}</span><span class="rb"><span class="rt">Dateien & Live-Konsole</span><span class="rs">im Game-Panel</span></span><span class="chev">${icon('external-link')}</span></ion-item>` : ''}
+                ${can.settings ? `<ion-item button class="row" data-go="startup"><span class="ri">${icon('settings')}</span><span class="rb"><span class="rt">Startparameter</span><span class="rs">Version, Einstellungen des Spiels</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>
+                <ion-item button class="row" data-rename><span class="ri">${icon('file-text')}</span><span class="rb"><span class="rt">Umbenennen</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>` : ''}
+                ${s.owner ? `<ion-item button class="row" data-go="members"><span class="ri">${icon('user')}</span><span class="rb"><span class="rt">Mitglieder</span><span class="rs">Freunde einladen und Rechte festlegen</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>` : ''}
+                <ion-item button class="row" data-ticket><span class="ri">${icon('life-buoy')}</span><span class="rb"><span class="rt">Hilfe zu diesem Server</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>
+            </ion-list>
+            ${s.owner ? `<ion-list lines="full" class="card tight"><ion-item button class="row danger" data-reinstall><span class="ri">${icon('refresh-cw')}</span><span class="rb"><span class="rt">Neu installieren</span><span class="rs">Spieldateien werden ersetzt</span></span></ion-item></ion-list>`
+                : `<ion-list lines="full" class="card tight"><ion-item button class="row danger" data-leave><span class="ri">${icon('log-out')}</span><span class="rb"><span class="rt">Server verlassen</span><span class="rs">Gehört ${esc(s.owner_name || '')}</span></span></ion-item></ion-list>`}`;
 
         $$('[data-sig]', body).forEach((b) => b.addEventListener('click', async () => {
             const sig = b.dataset.sig;
-            if (sig === 'stop' && !confirm('Server wirklich stoppen?')) return;
+            if (sig === 'stop' && !(await confirmDlg('Server wirklich stoppen?', 'Stoppen'))) return;
             haptic();
             $$('[data-sig]', body).forEach((x) => (x.disabled = true));
             try { await api(`/servers/${id}/power`, { method: 'POST', body: { signal: sig } }); toast({ start: 'Wird gestartet …', restart: 'Wird neu gestartet …', stop: 'Wird gestoppt …' }[sig]); setTimeout(poll, 1200); }
@@ -422,9 +494,9 @@
         }));
         $('[data-cmd]', body)?.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const f = e.target, v = f.command.value.trim();
+            const f = e.target, v = String(fv(f, 'command')).trim();
             if (!v) return;
-            try { await api(`/servers/${id}/command`, { method: 'POST', body: { command: v } }); f.command.value = ''; toast('Befehl gesendet'); haptic(); }
+            try { await api(`/servers/${id}/command`, { method: 'POST', body: { command: v } }); fel(f, 'command').value = ''; toast('Befehl gesendet'); haptic(); }
             catch (ex) { toast(ex.message, true); }
         });
         $('[data-copy]', body).addEventListener('click', () => copy($('[data-addr-v]', body).textContent));
@@ -432,13 +504,13 @@
         $('[data-go="console"]', body)?.addEventListener('click', () => push(consoleScreen, id, s.name));
         api(`/servers/${id}/tools`).then((tl) => {
             const rows = [];
-            if (tl.minecraft) rows.push(`<button class="row" data-go="players"><span class="ri">${icon('user')}</span><span class="rb"><span class="rt">Spieler</span><span class="rs">Whitelist, OP, Kick, Ban</span></span><span class="chev">${icon('chevron-right')}</span></button>`);
-            if (tl.can.settings) rows.push(`<button class="row" data-go="schedules"><span class="ri">${icon('clock')}</span><span class="rb"><span class="rt">Zeitpläne</span><span class="rs">Auto-Neustart, Auto-Backup</span></span><span class="chev">${icon('chevron-right')}</span></button>`);
-            if (tl.minecraft && tl.can.settings) rows.push(`<button class="row" data-go="props"><span class="ri">${icon('settings')}</span><span class="rb"><span class="rt">Minecraft-Einstellungen</span><span class="rs">Schwierigkeit, PvP, Spielmodus, MOTD …</span></span><span class="chev">${icon('chevron-right')}</span></button>`);
-            if (tl.can.owner) rows.push(`<button class="row" data-go="version"><span class="ri">${icon('layers')}</span><span class="rb"><span class="rt">Version & Spiel</span><span class="rs">Version wechseln${tl.games ? ', anderes Spiel' : ''}</span></span><span class="chev">${icon('chevron-right')}</span></button>`);
-            if (tl.mods && tl.can.settings) rows.push(`<button class="row" data-go="mods"><span class="ri">${icon('layers')}</span><span class="rb"><span class="rt">${tl.mods === 'plugin' ? 'Plugins' : 'Mods & Modpacks'}</span><span class="rs">Suchen und mit einem Tipp installieren</span></span><span class="chev">${icon('chevron-right')}</span></button>`);
-            if (tl.can.owner) rows.push(`<button class="row" data-go="page"><span class="ri">${icon('globe')}</span><span class="rb"><span class="rt">Öffentliche Seite</span><span class="rs">Serverseite, Serverliste, Status-Widget</span></span><span class="chev">${icon('chevron-right')}</span></button>`);
-            if (tl.minecraft && tl.can.owner) rows.push(`<button class="row" data-go="world"><span class="ri">${icon('globe')}</span><span class="rb"><span class="rt">Neue Welt</span><span class="rs">Welt zurücksetzen, optional mit Seed</span></span><span class="chev">${icon('chevron-right')}</span></button>`);
+            if (tl.minecraft) rows.push(`<ion-item button class="row" data-go="players"><span class="ri">${icon('user')}</span><span class="rb"><span class="rt">Spieler</span><span class="rs">Whitelist, OP, Kick, Ban</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`);
+            if (tl.can.settings) rows.push(`<ion-item button class="row" data-go="schedules"><span class="ri">${icon('clock')}</span><span class="rb"><span class="rt">Zeitpläne</span><span class="rs">Auto-Neustart, Auto-Backup</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`);
+            if (tl.minecraft && tl.can.settings) rows.push(`<ion-item button class="row" data-go="props"><span class="ri">${icon('settings')}</span><span class="rb"><span class="rt">Minecraft-Einstellungen</span><span class="rs">Schwierigkeit, PvP, Spielmodus, MOTD …</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`);
+            if (tl.can.owner) rows.push(`<ion-item button class="row" data-go="version"><span class="ri">${icon('layers')}</span><span class="rb"><span class="rt">Version & Spiel</span><span class="rs">Version wechseln${tl.games ? ', anderes Spiel' : ''}</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`);
+            if (tl.mods && tl.can.settings) rows.push(`<ion-item button class="row" data-go="mods"><span class="ri">${icon('layers')}</span><span class="rb"><span class="rt">${tl.mods === 'plugin' ? 'Plugins' : 'Mods & Modpacks'}</span><span class="rs">Suchen und mit einem Tipp installieren</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`);
+            if (tl.can.owner) rows.push(`<ion-item button class="row" data-go="page"><span class="ri">${icon('globe')}</span><span class="rb"><span class="rt">Öffentliche Seite</span><span class="rs">Serverseite, Serverliste, Status-Widget</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`);
+            if (tl.minecraft && tl.can.owner) rows.push(`<ion-item button class="row" data-go="world"><span class="ri">${icon('globe')}</span><span class="rb"><span class="rt">Neue Welt</span><span class="rs">Welt zurücksetzen, optional mit Seed</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`);
             const slot = $('[data-tools-rows]', body);
             if (!slot) return;
             slot.outerHTML = rows.join('');
@@ -471,7 +543,10 @@
             const m = $(`[data-m="${k}"]`, body); if (m) m.textContent = v;
             const ms = $(`[data-ms="${k}"]`, body); if (ms && sub !== undefined) ms.textContent = sub;
             const bar = $(`[data-b="${k}"]`, body);
-            if (bar && pct !== undefined) { bar.style.width = Math.min(100, pct) + '%'; bar.parentElement.classList.toggle('hot', pct > 85); }
+            if (bar && pct !== undefined) {
+                try { bar.value = Math.min(100, pct) / 100; bar.color = pct > 85 ? 'warning' : 'primary'; } catch {}
+                bar.parentElement?.classList.toggle('hot', pct > 85);
+            }
         };
         async function poll() {
             if (!body.isConnected) return;
@@ -511,22 +586,34 @@
             let done = false;
             const close = sheet(`<h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}<form novalidate>
                 ${fields.map(([name, label, type = 'text', value = '', opts]) => type === 'select'
-                    ? `<label class="field"><span>${esc(label)}</span><select class="input" name="${name}">${Object.entries(opts || {}).map(([k, v]) => `<option value="${esc(k)}" ${String(k) === String(value) ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`
+                    ? `<div class="field"><span>${esc(label)}</span><ion-select class="input-sel" name="${name}" interface="alert">${Object.entries(opts || {}).map(([k, v]) => `<ion-select-option value="${esc(k)}">${esc(v)}</ion-select-option>`).join('')}</ion-select></div>`
                     : type === 'checks'
-                    ? `<div class="field"><span>${esc(label)}</span>${Object.entries(opts || {}).map(([k, v]) => `<label class="row" style="padding:10px 4px"><input type="checkbox" name="${name}" value="${esc(k)}" ${(value || []).includes(k) ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--accent)"><span class="rb"><span class="rt">${esc(v)}</span></span></label>`).join('')}</div>`
-                    : `<label class="field"><span>${esc(label)}</span><input class="input ${type === 'code' ? 'mono' : ''}" name="${name}" type="${type === 'code' ? 'text' : type}" value="${esc(value)}" ${type === 'password' ? 'autocomplete="current-password"' : 'autocomplete="off"'} ${type === 'code' ? 'inputmode="numeric"' : ''}></label>`).join('')}
+                    ? `<div class="field"><span>${esc(label)}</span><ion-list lines="none" class="check-list">${Object.entries(opts || {}).map(([k, v]) => `<ion-item lines="none" class="row check"><span class="rb"><span class="rt">${esc(v)}</span></span><ion-checkbox name="${name}" value="${esc(k)}" slot="end" ${((value || []).includes(k)) ? 'checked' : ''}></ion-checkbox></ion-item>`).join('')}</ion-list></div>`
+                    : `<div class="field"><span>${esc(label)}</span><ion-input class="input ${type === 'code' ? 'mono' : ''}" name="${name}" type="${type === 'code' ? 'text' : type}" value="${esc(value)}" fill="solid" ${type === 'password' ? 'autocomplete="current-password"' : 'autocomplete="off"'} ${type === 'code' ? 'inputmode="numeric"' : ''} ${type === 'email' ? 'inputmode="email"' : ''}></ion-input></div>`).join('')}
                 <div class="error-text" data-err></div>
-                <div class="btn-row"><button type="button" class="btn ghost" data-x>Abbrechen</button><button class="btn ${danger ? 'danger' : ''}" type="submit">${esc(button)}</button></div></form>`, (sh, closeFn) => {
+                <div class="btn-row"><ion-button type="button" class="btn ghost" data-x>Abbrechen</ion-button><ion-button type="submit" class="btn ${danger ? 'danger' : ''}">${esc(button)}</ion-button></div></form>`, (sh, closeFn) => {
                 const f = $('form', sh);
                 $('[data-x]', sh).addEventListener('click', closeFn);
-                $('input', f)?.focus();
+                // initial values for selects: exact match, otherwise first option (native default)
+                fields.forEach(([name, , type, value]) => {
+                    if (type !== 'select') return;
+                    const sel = fel(f, name);
+                    if (!sel) return;
+                    const keys = Object.keys(optsOf(fields, name));
+                    const match = keys.find((k) => String(k) === String(value));
+                    try { sel.value = match !== undefined ? String(match) : (keys.length ? String(keys[0]) : ''); } catch {}
+                });
+                bindEnter(f);
+                fel(f, fields.find((x) => x[2] === 'text' || x[2] === 'password' || x[2] === 'code' || x[2] === 'email' || x[2] === 'number')?.[0])?.setFocus?.();
                 f.addEventListener('submit', async (e) => {
                     e.preventDefault();
                     const v = {};
                     fields.forEach(([name, , type]) => {
-                        v[name] = type === 'checks' ? $$(`input[name="${name}"]:checked`, f).map((i) => i.value) : f.elements[name].value;
+                        v[name] = type === 'checks'
+                            ? $$(`ion-checkbox[name="${name}"]`, f).filter((i) => i.checked).map((i) => i.value)
+                            : fv(f, name);
                     });
-                    const btn = $('button[type=submit]', f);
+                    const btn = f.querySelector('[type=submit]');
                     btn.disabled = true;
                     try {
                         const r = await submit(v);
@@ -537,40 +624,37 @@
                         resolve(r || {});
                     } catch (ex) { $('[data-err]', f).textContent = ex.message; btn.disabled = false; }
                 });
-            });
-            // closing without saving
-            const bg = $('.sheet-bg');
-            bg?.addEventListener('click', () => { if (!done) resolve(null); });
-            $('.sheet [data-x]')?.addEventListener('click', () => { if (!done) resolve(null); });
+            }, () => { if (!done) resolve(null); });
             void close;
+            function optsOf(list, n) { const f2 = list.find((x) => x[0] === n); return (f2 && f2[4]) || {}; }
         });
     }
 
     const fmtDate = (d) => d ? new Date(d).toLocaleString('de-AT', { dateStyle: 'medium', timeStyle: 'short' }) : '';
 
     async function backupsScreen(el, id, name) {
-        el.innerHTML = backBtn(name) + `<h1 class="title" style="margin-top:6px">Backups</h1><p class="subtitle">${esc(name)}</p><div data-body></div>`;
+        el.innerHTML = backBtn(name) + page(`<h1 class="title" style="margin-top:6px">Backups</h1><p class="subtitle">${esc(name)}</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api(`/servers/${id}/backups`); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = `<div class="card"><div class="card-label">Belegt</div><div class="mid">${d.items.length} von ${d.limit}</div>
-            <button class="btn" data-new ${d.items.length >= d.limit ? 'disabled' : ''}>${icon('plus')}Backup erstellen</button>
-            ${d.items.length >= d.limit ? '<p class="muted small" style="margin:10px 4px 0">Alle Plätze belegt. Lösch ein altes Backup, gesperrte zuerst entsperren.</p>' : ''}</div>
-            ${d.items.length ? `<div class="card tight">${d.items.map((b, i) => `<button class="row" data-b="${i}"><span class="ri">${icon(b.locked ? 'lock' : 'archive')}</span>
-                <span class="rb"><span class="rt">${esc(b.name)}</span><span class="rs">${b.done ? (b.ok ? bytes(b.size) : 'Fehlgeschlagen') : 'Läuft …'} · ${esc(fmtDate(b.created))}</span></span><span class="chev">${icon('chevron-right')}</span></button>`).join('')}</div>`
+        body.innerHTML = `<ion-card class="card"><div class="card-label">Belegt</div><div class="mid">${d.items.length} von ${d.limit}</div>
+            <ion-button class="btn" data-new ${d.items.length >= d.limit ? 'disabled' : ''}>${icon('plus')}Backup erstellen</ion-button>
+            ${d.items.length >= d.limit ? '<p class="muted small" style="margin:10px 4px 0">Alle Plätze belegt. Lösch ein altes Backup, gesperrte zuerst entsperren.</p>' : ''}</ion-card>
+            ${d.items.length ? `<ion-list lines="full" class="card tight">${d.items.map((b, i) => `<ion-item button class="row" data-b="${i}"><span class="ri">${icon(b.locked ? 'lock' : 'archive')}</span>
+                <span class="rb"><span class="rt">${esc(b.name)}</span><span class="rs">${b.done ? (b.ok ? bytes(b.size) : 'Fehlgeschlagen') : 'Läuft …'} · ${esc(fmtDate(b.created))}</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`).join('')}</ion-list>`
                 : `<div class="empty">${icon('archive')}<div>Noch keine Backups.</div></div>`}`;
         $('[data-new]', body).addEventListener('click', () => ask({ title: 'Backup erstellen', fields: [['name', 'Name (optional)', 'text', '']], button: 'Erstellen',
             submit: (v) => api(`/servers/${id}/backups`, { method: 'POST', body: { name: v.name || null } }) }).then((r) => r && setTimeout(refresh, 1200)));
         $$('[data-b]', body).forEach((btn) => btn.addEventListener('click', () => {
             const b = d.items[btn.dataset.b];
             sheet(`<h3>${esc(b.name)}</h3><p>${b.done ? (b.ok ? bytes(b.size) : 'Fehlgeschlagen') : 'Läuft noch …'} · ${esc(fmtDate(b.created))}${b.locked ? ' · gesperrt' : ''}</p>
-                <div class="card tight" style="background:var(--card)">
-                ${b.done && b.ok ? `<button class="row" data-a="download"><span class="ri">${icon('download')}</span><span class="rb"><span class="rt">Herunterladen</span></span></button>
-                <button class="row warn" data-a="restore"><span class="ri">${icon('rotate-ccw')}</span><span class="rb"><span class="rt">Wiederherstellen</span><span class="rs">Der Server wird dafür gestoppt</span></span></button>` : ''}
-                <button class="row" data-a="lock"><span class="ri">${icon(b.locked ? 'unlock' : 'lock')}</span><span class="rb"><span class="rt">${b.locked ? 'Entsperren' : 'Sperren'}</span><span class="rs">Gesperrte Backups können nicht gelöscht werden</span></span></button>
-                ${b.locked ? '' : `<button class="row danger" data-a="delete"><span class="ri">${icon('circle-x')}</span><span class="rb"><span class="rt">Löschen</span></span></button>`}
-                </div>`, (sh, close) => {
+                <ion-list lines="full" class="card tight">
+                ${b.done && b.ok ? `<ion-item button class="row" data-a="download"><span class="ri">${icon('download')}</span><span class="rb"><span class="rt">Herunterladen</span></span></ion-item>
+                <ion-item button class="row warn" data-a="restore"><span class="ri">${icon('rotate-ccw')}</span><span class="rb"><span class="rt">Wiederherstellen</span><span class="rs">Der Server wird dafür gestoppt</span></span></ion-item>` : ''}
+                <ion-item button class="row" data-a="lock"><span class="ri">${icon(b.locked ? 'unlock' : 'lock')}</span><span class="rb"><span class="rt">${b.locked ? 'Entsperren' : 'Sperren'}</span><span class="rs">Gesperrte Backups können nicht gelöscht werden</span></span></ion-item>
+                ${b.locked ? '' : `<ion-item button class="row danger" data-a="delete"><span class="ri">${icon('circle-x')}</span><span class="rb"><span class="rt">Löschen</span></span></ion-item>`}
+                </ion-list>`, (sh, close) => {
                 $$('[data-a]', sh).forEach((a) => a.addEventListener('click', async () => {
                     const act = a.dataset.a;
                     close();
@@ -595,20 +679,20 @@
     }
 
     async function databasesScreen(el, id, name) {
-        el.innerHTML = backBtn(name) + `<h1 class="title" style="margin-top:6px">Datenbanken</h1><p class="subtitle">${esc(name)}</p><div data-body></div>`;
+        el.innerHTML = backBtn(name) + page(`<h1 class="title" style="margin-top:6px">Datenbanken</h1><p class="subtitle">${esc(name)}</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api(`/servers/${id}/databases`); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = `<div class="card"><div class="card-label">Belegt</div><div class="mid">${d.items.length} von ${d.limit}</div>
-            <button class="btn" data-new ${d.items.length >= d.limit ? 'disabled' : ''}>${icon('plus')}Datenbank anlegen</button></div>`
-            + (d.items.length ? d.items.map((db, n) => `<div class="card tight">
-            <div class="row"><span class="ri">${icon('database')}</span><span class="rb"><span class="rt">${esc(db.name)}</span><span class="rs">Zugriff von ${esc(db.remote === '%' ? 'überall' : db.remote)}</span></span></div>
-            ${[['Host', db.host], ['Datenbank', db.name], ['Benutzer', db.user], ['Passwort', db.password]].map(([k, v], i) => `<button class="row" data-copy="${esc(v)}"><span class="ri">${icon(['globe', 'database', 'user', 'key-round'][i])}</span>
-                <span class="rb"><span class="rs" style="margin:0 0 2px">${k}</span><span class="rt mono" style="font-size:15px">${k === 'Passwort' ? '••••••••••' : esc(v)}</span></span><span class="chev">${icon('copy')}</span></button>`).join('')}
-            <button class="row" data-rotate="${n}"><span class="ri">${icon('refresh-cw')}</span><span class="rb"><span class="rt">Neues Passwort</span></span></button>
-            <button class="row danger" data-del="${n}"><span class="ri">${icon('circle-x')}</span><span class="rb"><span class="rt">Löschen</span></span></button>
-            </div>`).join('') + `<p class="muted small center">Antippen zum Kopieren.</p>` : `<div class="empty">${icon('database')}<div>Noch keine Datenbanken.</div></div>`);
+        body.innerHTML = `<ion-card class="card"><div class="card-label">Belegt</div><div class="mid">${d.items.length} von ${d.limit}</div>
+            <ion-button class="btn" data-new ${d.items.length >= d.limit ? 'disabled' : ''}>${icon('plus')}Datenbank anlegen</ion-button></ion-card>`
+            + (d.items.length ? d.items.map((db, n) => `<ion-card class="card">
+            <ion-item lines="none" class="row"><span class="ri">${icon('database')}</span><span class="rb"><span class="rt">${esc(db.name)}</span><span class="rs">Zugriff von ${esc(db.remote === '%' ? 'überall' : db.remote)}</span></span></ion-item>
+            ${[['Host', db.host], ['Datenbank', db.name], ['Benutzer', db.user], ['Passwort', db.password]].map(([k, v], i) => `<ion-item button lines="full" class="row" data-copy="${esc(v)}"><span class="ri">${icon(['globe', 'database', 'user', 'key-round'][i])}</span>
+                <span class="rb"><span class="rs" style="margin:0 0 2px">${k}</span><span class="rt mono" style="font-size:15px">${k === 'Passwort' ? '••••••••••' : esc(v)}</span></span><span class="chev">${icon('copy')}</span></ion-item>`).join('')}
+            <ion-item button lines="none" class="row" data-rotate="${n}"><span class="ri">${icon('refresh-cw')}</span><span class="rb"><span class="rt">Neues Passwort</span></span></ion-item>
+            <ion-item button lines="none" class="row danger" data-del="${n}"><span class="ri">${icon('circle-x')}</span><span class="rb"><span class="rt">Löschen</span></span></ion-item>
+            </ion-card>`).join('') + `<p class="muted small center">Antippen zum Kopieren.</p>` : `<div class="empty">${icon('database')}<div>Noch keine Datenbanken.</div></div>`);
         $$('[data-copy]', body).forEach((b) => b.addEventListener('click', () => copy(b.dataset.copy)));
         $('[data-new]', body).addEventListener('click', () => ask({ title: 'Datenbank anlegen', fields: [['name', 'Name (Buchstaben, Zahlen, _)', 'text', ''], ['remote', 'Zugriff erlauben von', 'text', '%']], button: 'Anlegen',
             submit: (v) => api(`/servers/${id}/databases`, { method: 'POST', body: v }) }).then((r) => r && refresh()));
@@ -621,15 +705,15 @@
     }
 
     async function startupScreen(el, id, name) {
-        el.innerHTML = backBtn(name) + `<h1 class="title" style="margin-top:6px">Startparameter</h1><p class="subtitle">Änderungen gelten nach einem Neustart.</p><div data-body></div>`;
+        el.innerHTML = backBtn(name) + page(`<h1 class="title" style="margin-top:6px">Startparameter</h1><p class="subtitle">Änderungen gelten nach einem Neustart.</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
         try { d = await api(`/servers/${id}/startup`); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = `<div class="card"><div class="card-label">Startbefehl</div><div class="mono sel" style="font-size:13px;color:var(--muted)">${esc(d.command)}</div></div>
-            <div class="card tight">${d.variables.map((v, i) => `<button class="row" data-v="${i}" ${v.editable ? '' : 'disabled'}>
+        body.innerHTML = `<ion-card class="card"><div class="card-label">Startbefehl</div><div class="mono sel" style="font-size:13px;color:var(--muted)">${esc(d.command)}</div></ion-card>
+            <ion-list lines="full" class="card tight">${d.variables.map((v, i) => `<ion-item button class="row" data-v="${i}" ${v.editable ? '' : 'disabled'}>
                 <span class="rb"><span class="rt">${esc(v.name)}</span><span class="rs mono">${esc(v.value || '–')}</span>${v.description ? `<span class="rs" style="white-space:normal">${esc(v.description)}</span>` : ''}</span>
-                <span class="chev">${icon(v.editable ? 'chevron-right' : 'lock')}</span></button>`).join('')}</div>`;
+                <span class="chev">${icon(v.editable ? 'chevron-right' : 'lock')}</span></ion-item>`).join('')}</ion-list>`;
         $$('[data-v]', body).forEach((b) => b.addEventListener('click', () => {
             const v = d.variables[b.dataset.v];
             const yesNo = /boolean|in:0,1|in:true,false/.test(v.rules);
@@ -642,22 +726,22 @@
     const PERMS = { power: 'Starten und stoppen', backups: 'Backups', databases: 'Datenbanken', settings: 'Einstellungen', panel: 'Zugang zum Game-Panel (Dateien, Konsole)' };
 
     async function membersScreen(el, id, name) {
-        el.innerHTML = backBtn(name) + `<h1 class="title" style="margin-top:6px">Mitglieder</h1><p class="subtitle">Bis zu 10 Personen können mitverwalten.</p><div data-body></div>`;
+        el.innerHTML = backBtn(name) + page(`<h1 class="title" style="margin-top:6px">Mitglieder</h1><p class="subtitle">Bis zu 10 Personen können mitverwalten.</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api(`/servers/${id}/members`); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = `<button class="btn" data-new style="margin:0 0 14px">${icon('plus')}Jemanden einladen</button>`
-            + (d.items.length ? `<div class="card tight">${d.items.map((m, i) => `<button class="row" data-m="${i}"><span class="ri">${icon('user')}</span>
+        body.innerHTML = `<ion-button class="btn" data-new style="margin:0 0 14px">${icon('plus')}Jemanden einladen</ion-button>`
+            + (d.items.length ? `<ion-list lines="full" class="card tight">${d.items.map((m, i) => `<ion-item button class="row" data-m="${i}"><span class="ri">${icon('user')}</span>
                 <span class="rb"><span class="rt">${esc(m.name || m.email)}</span><span class="rs">${m.accepted ? esc(m.email) : 'Einladung offen · ' + esc(m.email)}</span>
-                <span class="rs">${esc((m.permissions || []).map((p) => PERMS[p]?.split(' (')[0] || p).join(', ') || 'Nur ansehen')}</span></span><span class="chev">${icon('chevron-right')}</span></button>`).join('')}</div>`
+                <span class="rs">${esc((m.permissions || []).map((p) => PERMS[p]?.split(' (')[0] || p).join(', ') || 'Nur ansehen')}</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`).join('')}</ion-list>`
             : `<div class="empty">${icon('user')}<div>Noch niemand eingeladen.</div></div>`);
         $('[data-new]', body).addEventListener('click', () => ask({ title: 'Einladen', text: 'Die Person bekommt eine E-Mail und braucht ein Your-Hoster-Konto mit dieser Adresse.',
             fields: [['email', 'E-Mail-Adresse', 'email', ''], ['permissions', 'Darf', 'checks', ['power'], PERMS]], button: 'Einladung senden',
             submit: (v) => api(`/servers/${id}/members`, { method: 'POST', body: v }) }).then((r) => r && refresh()));
         $$('[data-m]', body).forEach((b) => b.addEventListener('click', () => {
             const m = d.items[b.dataset.m];
-            sheet(`<h3>${esc(m.name || m.email)}</h3><p>${esc(m.email)}</p><button class="btn" data-edit>Rechte ändern</button><button class="btn danger" data-rm>Zugriff entfernen</button>`, (sh, close) => {
+            sheet(`<h3>${esc(m.name || m.email)}</h3><p>${esc(m.email)}</p><ion-button class="btn" data-edit>Rechte ändern</ion-button><ion-button class="btn danger" data-rm>Zugriff entfernen</ion-button>`, (sh, close) => {
                 $('[data-edit]', sh).addEventListener('click', () => { close(); ask({ title: 'Rechte', fields: [['permissions', 'Darf', 'checks', m.permissions || [], PERMS]], button: 'Speichern',
                     submit: (v) => api(`/servers/${id}/members/${m.id}`, { method: 'PUT', body: v }) }).then((r) => r && refresh()); });
                 $('[data-rm]', sh).addEventListener('click', async () => { close();
@@ -686,10 +770,11 @@
     }
 
     async function consoleScreen(el, id, name) {
-        el.innerHTML = backBtn(name) + `<h1 class="title" style="margin-top:6px">Konsole</h1><p class="subtitle" data-cs>Verbinde …</p>
+        el.innerHTML = backBtn(name) + page(`<h1 class="title" style="margin-top:6px">Konsole</h1><p class="subtitle" data-cs>Verbinde …</p>
             <pre class="card mono" data-out style="height:55vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.5;margin:0 0 12px;background:#070b16"></pre>
-            <form class="composer" data-cmd><input class="input mono" name="command" placeholder="Befehl, z. B. say Hallo" autocapitalize="none" autocomplete="off" maxlength="500"><button class="round" type="submit" aria-label="Senden">${icon('send')}</button></form>`;
+            <form class="composer" data-cmd><ion-input class="input mono" name="command" placeholder="Befehl, z. B. say Hallo" autocapitalize="none" autocomplete="off" maxlength="500" fill="solid" enterkeyhint="send"></ion-input><ion-button class="round" type="submit" aria-label="Senden">${icon('send')}</ion-button></form>`);
         const out = $('[data-out]', el), status = $('[data-cs]', el);
+        bindEnter($('[data-cmd]', el));
         const add = (txt, muted) => {
             const bottom = out.scrollHeight - out.scrollTop - out.clientHeight < 40;
             out.insertAdjacentHTML('beforeend', `<span${muted ? ' style="color:var(--muted)"' : ''}>${esc(String(txt).replace(/\x1b\[[0-9;]*m/g, '').replace(/\r/g, ''))}</span>\n`);
@@ -722,47 +807,48 @@
         const stop = setInterval(() => { if (!el.isConnected) { clearInterval(stop); try { ws?.close(); } catch {} } }, 1000);
         $('[data-cmd]', el).addEventListener('submit', async (e) => {
             e.preventDefault();
-            const v = e.target.command.value.trim();
+            const f = e.target;
+            const v = String(fv(f, 'command')).trim();
             if (!v) return;
             if (ws && ws.readyState === 1) ws.send(JSON.stringify({ event: 'send command', args: [v] }));
             else { try { await api(`/servers/${id}/command`, { method: 'POST', body: { command: v } }); } catch (ex) { return toast(ex.message, true); } }
             add('> ' + v, true);
-            e.target.command.value = '';
+            fel(f, 'command').value = '';
             haptic();
         });
     }
 
     async function playersScreen(el, id, name) {
-        el.innerHTML = backBtn(name) + `<h1 class="title" style="margin-top:6px">Spieler</h1><p class="subtitle">Funktioniert, solange der Server läuft.</p><div data-body></div>`;
+        el.innerHTML = backBtn(name) + page(`<h1 class="title" style="margin-top:6px">Spieler</h1><p class="subtitle">Funktioniert, solange der Server läuft.</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 2);
         let d, st = {};
         try { [d, st] = await Promise.all([api(`/servers/${id}/players`), api(`/servers/${id}/status`).catch(() => ({}))]); } catch (e) { return failed(body, e, refresh); }
         const act = (action, n, extra = {}) => api(`/servers/${id}/players`, { method: 'POST', body: { action, name: n, ...extra } }).then((r) => { toast(r.message); haptic(); setTimeout(refresh, 1500); }).catch((e) => toast(e.message, true));
-        const group = (title, names, action, label) => `<h2 class="section">${title} <span class="muted small">${names.length}</span></h2><div class="card tight">${names.length
-            ? names.map((n) => `<div class="row"><span class="ri">${icon('user')}</span><span class="rb"><span class="rt">${esc(n)}</span></span>${d.can && action ? `<button class="pill" data-a="${action}" data-n="${esc(n)}">${label}</button>` : ''}</div>`).join('')
-            : '<div class="row"><span class="rb"><span class="rs">Niemand</span></span></div>'}</div>`;
+        const group = (title, names, action, label) => `<h2 class="section">${title} <span class="muted small">${names.length}</span></h2><ion-list lines="full" class="card tight">${names.length
+            ? names.map((n) => `<ion-item class="row"><span class="ri">${icon('user')}</span><span class="rb"><span class="rt">${esc(n)}</span></span>${d.can && action ? `<button class="pill" data-a="${action}" data-n="${esc(n)}">${label}</button>` : ''}</ion-item>`).join('')
+            : '<ion-item class="row"><span class="rb"><span class="rs">Niemand</span></span></ion-item>'}</ion-list>`;
         const online = st.players?.names || [];
-        body.innerHTML = (st.players ? `<div class="card"><div class="card-label">Online</div><div class="mid">${st.players.online} / ${st.players.max}</div></div>` : '')
-            + (d.can ? `<button class="btn" data-new style="margin:0 0 6px">${icon('plus')}Spieler verwalten</button>
-                <label class="row" style="padding:10px 4px"><input type="checkbox" data-wl ${d.whitelist_on ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--accent)"><span class="rb"><span class="rt">Whitelist an</span><span class="rs">Nur eingetragene Spieler können joinen</span></span></label>` : '')
+        body.innerHTML = (st.players ? `<ion-card class="card"><div class="card-label">Online</div><div class="mid">${st.players.online} / ${st.players.max}</div></ion-card>` : '')
+            + (d.can ? `<ion-button class="btn" data-new style="margin:0 0 6px">${icon('plus')}Spieler verwalten</ion-button>
+                <ion-item lines="none" class="row check" style="margin-bottom:10px"><span class="rb"><span class="rt">Whitelist an</span><span class="rs">Nur eingetragene Spieler können joinen</span></span><ion-checkbox data-wl slot="end" ${d.whitelist_on ? 'checked' : ''}></ion-checkbox></ion-item>` : '')
             + (online.length ? group('Gerade online', online, 'kick', 'Kicken') : '')
             + group('Whitelist', d.whitelist, 'whitelist_remove', 'Entfernen') + group('Operatoren', d.ops, 'deop', 'Entfernen') + group('Gebannt', d.banned, 'pardon', 'Entbannen');
         $$('[data-a]', body).forEach((b) => b.addEventListener('click', () => act(b.dataset.a, b.dataset.n)));
-        $('[data-wl]', body)?.addEventListener('change', (e) => act(e.target.checked ? 'whitelist_on' : 'whitelist_off', null));
+        $('[data-wl]', body)?.addEventListener('ionChange', (e) => act(e.target.checked ? 'whitelist_on' : 'whitelist_off', null));
         $('[data-new]', body)?.addEventListener('click', () => ask({ title: 'Spieler verwalten',
             fields: [['name', 'Minecraft-Name', 'text'], ['action', 'Aktion', 'select', 'whitelist_add', { whitelist_add: 'Auf die Whitelist', op: 'Zum Operator machen', kick: 'Kicken', ban: 'Bannen', pardon: 'Entbannen' }]], button: 'Ausführen',
-            submit: (v) => api(`/servers/${id}/players`, { method: 'POST', body: { action: v.action, name: v.name.trim() } }) }).then((r) => r && setTimeout(refresh, 1500)));
+            submit: (v) => api(`/servers/${id}/players`, { method: 'POST', body: { action: v.action, name: String(v.name).trim() } }) }).then((r) => r && setTimeout(refresh, 1500)));
     }
 
     async function schedulesScreen(el, id, name, minecraft) {
-        el.innerHTML = backBtn(name) + `<h1 class="title" style="margin-top:6px">Zeitpläne</h1><p class="subtitle">Was der Server automatisch macht.</p><div data-body></div>`;
+        el.innerHTML = backBtn(name) + page(`<h1 class="title" style="margin-top:6px">Zeitpläne</h1><p class="subtitle">Was der Server automatisch macht.</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api(`/servers/${id}/schedules`); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = `<button class="btn" data-new style="margin:0 0 14px">${icon('plus')}Zeitplan hinzufügen</button>` + (d.items.length ? `<div class="card tight">${d.items.map((x, i) => `<button class="row" data-s="${i}">
-            <span class="ri" style="${x.active ? '' : 'color:var(--muted)'}">${icon('clock')}</span><span class="rb"><span class="rt">${esc(x.name)}</span><span class="rs">${esc(x.when)}${x.next ? ' · nächste: ' + esc(x.next) : ''}${x.active ? '' : ' · pausiert'}</span></span><span class="chev">${icon('chevron-right')}</span></button>`).join('')}</div>`
+        body.innerHTML = `<ion-button class="btn" data-new style="margin:0 0 14px">${icon('plus')}Zeitplan hinzufügen</ion-button>` + (d.items.length ? `<ion-list lines="full" class="card tight">${d.items.map((x, i) => `<ion-item button class="row" data-s="${i}">
+            <span class="ri" style="${x.active ? '' : 'color:var(--muted)'}">${icon('clock')}</span><span class="rb"><span class="rt">${esc(x.name)}</span><span class="rs">${esc(x.when)}${x.next ? ' · nächste: ' + esc(x.next) : ''}${x.active ? '' : ' · pausiert'}</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`).join('')}</ion-list>`
             : `<div class="empty">${icon('clock')}<div>Noch keine Zeitpläne. Ein nächtlicher Neustart hält die meisten Server schnell.</div></div>`);
         $('[data-new]', body).addEventListener('click', () => ask({ title: 'Neuer Zeitplan',
             fields: [['type', 'Was', 'select', 'restart', { restart: 'Neustart', backup: 'Backup', start: 'Starten', stop: 'Stoppen', command: 'Befehl ausführen' }], ['command', 'Befehl (nur bei „Befehl ausführen“)', 'text'],
@@ -771,7 +857,7 @@
             submit: (v) => api(`/servers/${id}/schedules`, { method: 'POST', body: { type: v.type, command: v.command || null, time: v.time, day: v.day, warn: v.warn === '1' } }) }).then((r) => r && refresh()));
         $$('[data-s]', body).forEach((b) => b.addEventListener('click', () => {
             const x = d.items[b.dataset.s];
-            sheet(`<h3>${esc(x.name)}</h3><p>${esc(x.when)}<br>${x.tasks.map(esc).join(' → ')}</p><button class="btn ghost" data-t>${x.active ? 'Pausieren' : 'Wieder aktivieren'}</button><button class="btn danger" data-d>Löschen</button>`, (sh, close) => {
+            sheet(`<h3>${esc(x.name)}</h3><p>${esc(x.when)}<br>${x.tasks.map(esc).join(' → ')}</p><ion-button class="btn ghost" data-t>${x.active ? 'Pausieren' : 'Wieder aktivieren'}</ion-button><ion-button class="btn danger" data-d>Löschen</ion-button>`, (sh, close) => {
                 $('[data-t]', sh).addEventListener('click', async () => { close(); try { toast((await api(`/servers/${id}/schedules/${x.id}/toggle`, { method: 'POST', body: {} })).message); refresh(); } catch (e) { toast(e.message, true); } });
                 $('[data-d]', sh).addEventListener('click', async () => { close(); try { toast((await api(`/servers/${id}/schedules/${x.id}`, { method: 'DELETE' })).message); refresh(); } catch (e) { toast(e.message, true); } });
             });
@@ -779,53 +865,55 @@
     }
 
     async function propertiesScreen(el, id, name) {
-        el.innerHTML = backBtn(name) + `<h1 class="title" style="margin-top:6px">Minecraft-Einstellungen</h1><p class="subtitle">Gelten nach einem Neustart.</p><div data-body></div>`;
+        el.innerHTML = backBtn(name) + page(`<h1 class="title" style="margin-top:6px">Minecraft-Einstellungen</h1><p class="subtitle">Gelten nach einem Neustart.</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
         try { d = await api(`/servers/${id}/properties`); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = `<form data-f>${d.fields.map((f) => f.type === 'bool'
-            ? `<label class="row" style="padding:12px 4px"><input type="checkbox" data-key="${esc(f.key)}" ${f.value === 'true' ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--accent)"><span class="rb"><span class="rt">${esc(f.label)}</span>${f.help ? `<span class="rs" style="white-space:normal">${esc(f.help)}</span>` : ''}</span></label>`
+        body.innerHTML = `<form data-f class="card">${d.fields.map((f) => f.type === 'bool'
+            ? `<ion-item lines="none" class="row check"><span class="rb"><span class="rt">${esc(f.label)}</span>${f.help ? `<span class="rs" style="white-space:normal">${esc(f.help)}</span>` : ''}</span><ion-checkbox data-key="${esc(f.key)}" slot="end" ${f.value === 'true' ? 'checked' : ''}></ion-checkbox></ion-item>`
             : f.type === 'select'
-            ? `<label class="field"><span>${esc(f.label)}</span><select class="input" data-key="${esc(f.key)}">${Object.entries(f.options).map(([k, v]) => `<option value="${esc(k)}" ${k === f.value ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`
-            : `<label class="field"><span>${esc(f.label)}${f.help ? ' · ' + esc(f.help) : ''}</span><input class="input" data-key="${esc(f.key)}" ${f.type === 'number' ? 'inputmode="numeric"' : ''} value="${esc(f.value)}"></label>`).join('')}
-            <button class="btn" type="submit">Speichern</button></form>`;
+            ? `<div class="field"><span>${esc(f.label)}</span><ion-select class="input-sel" data-key="${esc(f.key)}" value="${esc(f.value)}">${Object.entries(f.options).map(([k, v]) => `<ion-select-option value="${esc(k)}">${esc(v)}</ion-select-option>`).join('')}</ion-select></div>`
+            : `<div class="field"><span>${esc(f.label)}${f.help ? ' · ' + esc(f.help) : ''}</span><ion-input class="input" data-key="${esc(f.key)}" ${f.type === 'number' ? 'inputmode="numeric"' : ''} value="${esc(f.value)}" fill="solid"></ion-input></div>`).join('')}
+            <ion-button class="btn" type="submit" expand="block">Speichern</ion-button></form>`;
+        bindEnter($('[data-f]', body));
         $('[data-f]', body).addEventListener('submit', async (e) => {
             e.preventDefault();
             const values = {};
-            $$('[data-key]', e.target).forEach((i) => (values[i.dataset.key] = i.type === 'checkbox' ? (i.checked ? 'true' : 'false') : i.value));
+            $$('[data-key]', e.target).forEach((i) => (values[i.dataset.key] = i.tagName === 'ION-CHECKBOX' ? (i.checked ? 'true' : 'false') : i.value));
             try { toast((await api(`/servers/${id}/properties`, { method: 'PUT', body: { values } })).message); haptic(); } catch (ex) { toast(ex.message, true); }
         });
     }
 
     async function pageScreen(el, id, name) {
-        el.innerHTML = backBtn(name) + `<h1 class="title" style="margin-top:6px">Öffentliche Seite</h1><p class="subtitle">Live-Status, Adresse und Vote-Button für deine Spieler.</p><div data-body></div>`;
+        el.innerHTML = backBtn(name) + page(`<h1 class="title" style="margin-top:6px">Öffentliche Seite</h1><p class="subtitle">Live-Status, Adresse und Vote-Button für deine Spieler.</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
         try { d = await api(`/servers/${id}/page`); } catch (e) { return failed(body, e, refresh); }
         const p = d.page;
-        const chk = (k, label, sub) => `<label class="row" style="padding:12px 4px"><input type="checkbox" name="${k}" ${p[k] ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--accent)"><span class="rb"><span class="rt">${label}</span>${sub ? `<span class="rs">${sub}</span>` : ''}</span></label>`;
+        const chk = (k, label, sub) => `<ion-item lines="none" class="row check"><span class="rb"><span class="rt">${label}</span>${sub ? `<span class="rs">${sub}</span>` : ''}</span><ion-checkbox name="${k}" slot="end" ${p[k] ? 'checked' : ''}></ion-checkbox></ion-item>`;
         const sub = d.subdomain;
-        const addrCard = sub ? `<div class="card"><div class="card-label">Einfache Adresse</div><form data-addr class="composer"><input class="input" name="subdomain" value="${esc(sub.value || '')}" placeholder="meinserver" autocapitalize="off" autocomplete="off" maxlength="30"><span class="muted" style="align-self:center;white-space:nowrap">.${esc(sub.domain)}</span><button class="round" aria-label="Speichern">${icon('check')}</button></form>
-            <div class="muted small" style="margin-top:8px">${sub.minecraft ? 'Spieler joinen ohne Port. Leer = Adresse entfernen.' : 'Bei diesem Spiel hängen Spieler noch den Port an.'}</div></div>` : '';
-        body.innerHTML = addrCard + (d.public ? `<div class="card"><div class="card-label">Deine Seite</div><div class="mid" style="font-size:17px;word-break:break-all">${esc(d.url.replace(/^https?:\/\//, ''))}</div>
+        const addrCard = sub ? `<ion-card class="card"><div class="card-label">Einfache Adresse</div><form data-addr class="composer"><ion-input class="input" name="subdomain" value="${esc(sub.value || '')}" placeholder="meinserver" autocapitalize="off" autocomplete="off" maxlength="30" fill="solid"></ion-input><span class="muted" style="align-self:center;white-space:nowrap">.${esc(sub.domain)}</span><ion-button class="round" type="submit" aria-label="Speichern">${icon('check')}</ion-button></form>
+            <div class="muted small" style="margin-top:8px">${sub.minecraft ? 'Spieler joinen ohne Port. Leer = Adresse entfernen.' : 'Bei diesem Spiel hängen Spieler noch den Port an.'}</div></ion-card>` : '';
+        body.innerHTML = addrCard + (d.public ? `<ion-card class="card"><div class="card-label">Deine Seite</div><div class="mid" style="font-size:17px;word-break:break-all">${esc(d.url.replace(/^https?:\/\//, ''))}</div>
                 <div style="display:flex;gap:18px;margin:10px 0 12px"><div><div class="mid">${d.views}</div><div class="muted small">Besuche</div></div><div><div class="mid">${d.votes}</div><div class="muted small">Stimmen (30 Tage)</div></div></div>
-                <button class="btn" data-open>${icon('external-link')}Seite öffnen</button><button class="btn ghost" data-share>${icon('copy')}Link kopieren</button><button class="btn ghost" data-widget>Status-Widget-Link kopieren</button></div>` : '')
+                <ion-button class="btn" data-open>${icon('external-link')}Seite öffnen</ion-button><ion-button class="btn ghost" data-share>${icon('copy')}Link kopieren</ion-button><ion-button class="btn ghost" data-widget>Status-Widget-Link kopieren</ion-button></ion-card>` : '')
             + `<form data-f class="card">
                 ${chk('enabled', 'Seite ist online')}
                 ${d.list_enabled ? chk('listed', 'In der Serverliste zeigen', 'Spieler finden dich dort und können voten') : ''}
-                <label class="field"><span>Adresse · ${esc(d.base.replace(/^https?:\/\//, ''))}…</span><input class="input" name="slug" value="${esc(p.slug)}" autocapitalize="off" autocomplete="off" maxlength="40"></label>
-                <label class="field"><span>Kurzbeschreibung</span><input class="input" name="tagline" value="${esc(p.tagline || '')}" maxlength="120"></label>
-                <label class="field"><span>Über den Server</span><textarea class="input" name="description" rows="5" maxlength="3000">${esc(p.description || '')}</textarea></label>
+                <div class="field"><span>Adresse · ${esc(d.base.replace(/^https?:\/\//, ''))}…</span><ion-input class="input" name="slug" value="${esc(p.slug)}" autocapitalize="off" autocomplete="off" maxlength="40" fill="solid"></ion-input></div>
+                <div class="field"><span>Kurzbeschreibung</span><ion-input class="input" name="tagline" value="${esc(p.tagline || '')}" maxlength="120" fill="solid"></ion-input></div>
+                <div class="field"><span>Über den Server</span><ion-textarea class="input" name="description" rows="5" maxlength="3000">${esc(p.description || '')}</ion-textarea></div>
                 <div class="field"><span>Tags (bis zu 6)</span><div class="chips">${d.all_tags.map((t) => `<label class="chip"><input type="checkbox" name="tags" value="${esc(t)}" ${p.tags.includes(t) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div></div>
-                <label class="field"><span>Discord-Einladung</span><input class="input" name="discord_url" type="url" value="${esc(p.discord_url || '')}" placeholder="https://discord.gg/…"></label>
-                <label class="field"><span>Website</span><input class="input" name="website_url" type="url" value="${esc(p.website_url || '')}" placeholder="https://"></label>
-                <label class="field"><span>Farbe</span><input class="input" name="color" type="color" value="${esc(p.color)}" style="width:80px;padding:4px"></label>
-                <button class="btn" type="submit">Speichern</button></form>`;
+                <div class="field"><span>Discord-Einladung</span><ion-input class="input" name="discord_url" type="url" value="${esc(p.discord_url || '')}" placeholder="https://discord.gg/…" fill="solid"></ion-input></div>
+                <div class="field"><span>Website</span><ion-input class="input" name="website_url" type="url" value="${esc(p.website_url || '')}" placeholder="https://" fill="solid"></ion-input></div>
+                <div class="field"><span>Farbe</span><input type="color" name="color" value="${esc(p.color)}" style="width:80px;height:48px;padding:4px;background:var(--card);border:0;border-radius:12px"></div>
+                <ion-button class="btn" type="submit" expand="block">Speichern</ion-button></form>`;
+        bindEnter($('[data-addr]', body));
         $('[data-addr]', body)?.addEventListener('submit', async (e) => {
             e.preventDefault();
-            try { toast((await api(`/servers/${id}/address`, { method: 'PUT', body: { subdomain: e.target.subdomain.value.trim().toLowerCase() || null } })).message); haptic(); } catch (ex) { toast(ex.message, true); }
+            try { toast((await api(`/servers/${id}/address`, { method: 'PUT', body: { subdomain: String(fv(e.target, 'subdomain')).trim().toLowerCase() || null } })).message); haptic(); } catch (ex) { toast(ex.message, true); }
         });
         $('[data-open]', body)?.addEventListener('click', () => openExternal(d.url));
         $('[data-share]', body)?.addEventListener('click', () => copy(d.url));
@@ -833,29 +921,30 @@
         $('[data-f]', body).addEventListener('submit', async (e) => {
             e.preventDefault();
             const f = e.target;
-            const v = { enabled: f.enabled.checked, listed: !!f.listed?.checked, slug: f.slug.value.trim().toLowerCase(), tagline: f.tagline.value || null, description: f.description.value || null,
-                tags: $$('input[name="tags"]:checked', f).map((i) => i.value), discord_url: f.discord_url.value || null, website_url: f.website_url.value || null, color: f.color.value };
+            const v = { enabled: fc(f, 'enabled'), listed: fc(f, 'listed'), slug: String(fv(f, 'slug')).trim().toLowerCase(), tagline: fv(f, 'tagline') || null, description: fv(f, 'description') || null,
+                tags: $$('input[name="tags"]:checked', f).map((i) => i.value), discord_url: fv(f, 'discord_url') || null, website_url: fv(f, 'website_url') || null, color: fv(f, 'color') };
             try { toast((await api(`/servers/${id}/page`, { method: 'PUT', body: v })).message); haptic(); refresh(); } catch (ex) { toast(ex.message, true); }
         });
     }
 
     async function modsScreen(el, id, name) {
-        el.innerHTML = backBtn(name) + `<h1 class="title" style="margin-top:6px">Plugins & Mods</h1><p class="subtitle">Danach den Server neu starten.</p><div data-body></div>`;
+        el.innerHTML = backBtn(name) + page(`<h1 class="title" style="margin-top:6px">Plugins & Mods</h1><p class="subtitle">Danach den Server neu starten.</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
         try { d = await api(`/servers/${id}/mods`); } catch (e) { return failed(body, e, refresh); }
         let source = 'modrinth';
-        body.innerHTML = `${d.modpacks ? `<div class="chips" style="margin-bottom:10px"><button class="chip-btn on" data-src="modrinth">Mods</button><button class="chip-btn" data-src="curseforge">Modpacks</button></div>` : ''}
-            <form data-s class="composer" style="margin-bottom:12px"><input class="input" name="q" placeholder="z. B. LuckPerms, WorldEdit" autocomplete="off"><button class="round" aria-label="Suchen">${icon('search')}</button></form>
+        body.innerHTML = `${d.modpacks ? `<ion-segment class="yh-seg" value="modrinth" data-src><ion-segment-button value="modrinth"><ion-label>Mods</ion-label></ion-segment-button><ion-segment-button value="curseforge"><ion-label>Modpacks</ion-label></ion-segment-button></ion-segment>` : ''}
+            <form data-s class="composer" style="margin-bottom:12px"><ion-input class="input" name="q" placeholder="z. B. LuckPerms, WorldEdit" autocomplete="off" fill="solid" enterkeyhint="search"></ion-input><ion-button class="round" type="submit" aria-label="Suchen">${icon('search')}</ion-button></form>
             <div data-res></div>
-            ${d.installed.length ? `<h2 class="section">Hier installiert</h2><div class="card tight">${d.installed.map((m) => `<div class="row"><span class="rb"><span class="rt">${esc(m.name)}</span><span class="rs">${esc(m.version || '')}${m.status === 'pending' ? ' · wird installiert …' : m.status === 'failed' ? ' · fehlgeschlagen' : ''}</span></span>${m.removable ? `<button class="pill" data-del="${m.id}">Entfernen</button>` : ''}</div>`).join('')}</div>` : ''}`;
+            ${d.installed.length ? `<h2 class="section">Hier installiert</h2><ion-list lines="full" class="card tight">${d.installed.map((m) => `<ion-item class="row"><span class="rb"><span class="rt">${esc(m.name)}</span><span class="rs">${esc(m.version || '')}${m.status === 'pending' ? ' · wird installiert …' : m.status === 'failed' ? ' · fehlgeschlagen' : ''}</span></span>${m.removable ? `<button class="pill" data-del="${m.id}">Entfernen</button>` : ''}</ion-item>`).join('')}</ion-list>` : ''}`;
+        bindEnter($('[data-s]', body));
         const res = $('[data-res]', body);
         const search = async () => {
-            res.innerHTML = '<div class="skeleton"></div>';
+            res.innerHTML = '<ion-skeleton-text animated class="skeleton"></ion-skeleton-text>';
             try {
-                const r = await api(`/servers/${id}/mods/search?source=${source}&q=${encodeURIComponent($('[data-s]', body).q.value.trim())}`);
-                res.innerHTML = r.items.length ? `<div class="card tight">${r.items.map((m) => `<div class="row"><span class="rb"><span class="rt">${esc(m.title)}</span><span class="rs">${esc(m.description)}</span></span><button class="pill" data-add="${esc(m.id)}">Installieren</button></div>`).join('')}</div>` : `<div class="empty">${icon('search')}<div>Nichts gefunden.</div></div>`;
+                const r = await api(`/servers/${id}/mods/search?source=${source}&q=${encodeURIComponent(String(fv($('[data-s]', body), 'q')).trim())}`);
+                res.innerHTML = r.items.length ? `<ion-list lines="full" class="card tight">${r.items.map((m) => `<ion-item class="row"><span class="rb"><span class="rt">${esc(m.title)}</span><span class="rs">${esc(m.description)}</span></span><button class="pill" data-add="${esc(m.id)}">Installieren</button></ion-item>`).join('')}</ion-list>` : `<div class="empty">${icon('search')}<div>Nichts gefunden.</div></div>`;
                 $$('[data-add]', res).forEach((b) => b.addEventListener('click', async () => {
                     if (source === 'curseforge' && !(await ask({ title: 'Modpack installieren?', text: 'Das Pack wird in den Serverordner entpackt und kann Dateien überschreiben. Mach vorher ein Backup und stopp den Server.', button: 'Installieren', danger: true, submit: async () => ({}) }))) return;
                     b.disabled = true;
@@ -864,23 +953,23 @@
             } catch (e) { res.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
         };
         $('[data-s]', body).addEventListener('submit', (e) => { e.preventDefault(); search(); });
-        $$('[data-src]', body).forEach((b) => b.addEventListener('click', () => { source = b.dataset.src; $$('[data-src]', body).forEach((x) => x.classList.toggle('on', x === b)); search(); }));
+        $('[data-src]', body)?.addEventListener('ionChange', (e) => { source = e.detail.value || e.target.value; search(); });
         $$('[data-del]', body).forEach((b) => b.addEventListener('click', async () => { try { toast((await api(`/servers/${id}/mods/${b.dataset.del}`, { method: 'DELETE' })).message); refresh(); } catch (e) { toast(e.message, true); } }));
         search();
     }
 
     async function ideasScreen(el) {
-        el.innerHTML = backBtn('Konto') + `<h1 class="title" style="margin-top:6px">Ideen & Wünsche</h1><p class="subtitle">Was sollen wir als Nächstes bauen?</p><div data-body></div>`;
+        el.innerHTML = backBtn('Konto') + page(`<h1 class="title" style="margin-top:6px">Ideen & Wünsche</h1><p class="subtitle">Was sollen wir als Nächstes bauen?</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
         try { d = await api('/ideas'); } catch (e) { return failed(body, e, refresh); }
         const tone = { open: 'var(--muted)', planned: 'var(--info)', doing: 'var(--warn)', done: 'var(--ok)', declined: 'var(--err)' };
-        body.innerHTML = `<button class="btn" data-new style="margin:0 0 14px">${icon('plus')}Idee vorschlagen</button>`
-            + (d.items.length ? `<div class="card tight">${d.items.map((x) => `<div class="row" style="align-items:flex-start">
+        body.innerHTML = `<ion-button class="btn" data-new style="margin:0 0 14px">${icon('plus')}Idee vorschlagen</ion-button>`
+            + (d.items.length ? `<ion-list lines="full" class="card tight">${d.items.map((x) => `<ion-item class="row">
                 <button class="vote ${x.voted ? 'on' : ''}" data-v="${x.id}" ${x.closed ? 'disabled' : ''} aria-pressed="${x.voted}" aria-label="Voten">${icon('chevron-up')}<b>${x.votes}</b></button>
                 <span class="rb"><span class="rt">${esc(x.title)}</span><span class="rs" style="color:${tone[x.status]};font-weight:600">${esc(x.status_label)}</span>
-                ${x.body ? `<span class="rs">${esc(x.body)}</span>` : ''}${x.team_note ? `<span class="rs" style="color:var(--accent)">Team: ${esc(x.team_note)}</span>` : ''}</span></div>`).join('')}</div>`
+                ${x.body ? `<span class="rs">${esc(x.body)}</span>` : ''}${x.team_note ? `<span class="rs" style="color:var(--accent)">Team: ${esc(x.team_note)}</span>` : ''}</span></ion-item>`).join('')}</ion-list>`
             : `<div class="empty">${icon('star')}<div>Noch keine Ideen. Sei der oder die Erste!</div></div>`);
         $$('[data-v]', body).forEach((b) => b.addEventListener('click', async () => {
             haptic();
@@ -892,15 +981,15 @@
     }
 
     async function versionScreen(el, id, name) {
-        el.innerHTML = backBtn(name) + `<h1 class="title" style="margin-top:6px">Version & Spiel</h1><p class="subtitle">${esc(name)}</p><div data-body></div>`;
+        el.innerHTML = backBtn(name) + page(`<h1 class="title" style="margin-top:6px">Version & Spiel</h1><p class="subtitle">${esc(name)}</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api(`/servers/${id}/versions`); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = (d.variable ? `<div class="card"><div class="card-label">${esc(d.variable.name)}</div><div class="mid">${esc(d.variable.value || '–')}</div><button class="btn" data-ver>Version wechseln</button>
-                <div class="muted small" style="margin-top:8px">Der Server installiert die Version und startet neu, Welten bleiben. Sicherheitshalber vorher ein Backup machen.</div></div>` : '')
-            + (d.games.length > 1 ? `<div class="card"><div class="card-label">Spiel</div><div class="mid">${esc(d.game || '–')}</div><button class="btn ghost" data-game>Anderes Spiel</button>
-                <div class="muted small" style="margin-top:8px">Das neue Spiel wird frisch installiert. Dateien vom alten Spiel bleiben, also vorher Backup machen und aufräumen.</div></div>` : '')
+        body.innerHTML = (d.variable ? `<ion-card class="card"><div class="card-label">${esc(d.variable.name)}</div><div class="mid">${esc(d.variable.value || '–')}</div><ion-button class="btn" data-ver>Version wechseln</ion-button>
+                <div class="muted small" style="margin-top:8px">Der Server installiert die Version und startet neu, Welten bleiben. Sicherheitshalber vorher ein Backup machen.</div></ion-card>` : '')
+            + (d.games.length > 1 ? `<ion-card class="card"><div class="card-label">Spiel</div><div class="mid">${esc(d.game || '–')}</div><ion-button class="btn ghost" data-game>Anderes Spiel</ion-button>
+                <div class="muted small" style="margin-top:8px">Das neue Spiel wird frisch installiert. Dateien vom alten Spiel bleiben, also vorher Backup machen und aufräumen.</div></ion-card>` : '')
             || `<div class="empty">${icon('layers')}<div>Für dieses Spiel gibt es nichts umzustellen.</div></div>`;
         const opts = Object.fromEntries((d.versions.includes(d.variable?.value) ? d.versions : [d.variable?.value, ...d.versions]).filter(Boolean).map((v) => [v, v]));
         $('[data-ver]', body)?.addEventListener('click', () => ask({ title: 'Version wechseln', fields: [['version', 'Version', 'select', d.variable.value, opts], ['current_password', 'Dein Passwort', 'password']], button: 'Wechseln',
@@ -911,29 +1000,30 @@
     }
 
     /* ---------- Support ---------- */
-    const ticketPill = (s, label) => `<span class="pill ${s === 'answered' ? 'info' : s === 'closed' ? '' : 'warn'}">${esc(label)}</span>`;
+    const ticketPill = (s, label) => `<ion-badge color="${s === 'answered' ? 'primary' : s === 'closed' ? 'medium' : 'warning'}">${esc(label)}</ion-badge>`;
 
     async function supportScreen(el) {
-        el.innerHTML = `<div class="topbar"><span></span><button class="round" type="button" data-new aria-label="Neues Ticket">${icon('plus')}</button></div>
-            <h1 class="title">Support</h1><p class="subtitle">Wir antworten meist innerhalb weniger Stunden.</p><div data-body></div>`;
+        el.innerHTML = hdr('', roundBtn('data-new', 'plus', 'Neues Ticket')) + page(`${refresher}
+            <h1 class="title">Support</h1><p class="subtitle">Wir antworten meist innerhalb weniger Stunden.</p><div data-body></div>`);
+        bindRefresher(el);
         $('[data-new]', el).addEventListener('click', () => push(newTicketScreen, null));
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api('/tickets'); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = d.tickets.length ? `<div class="card tight">${d.tickets.map((t) => `<button class="row" data-t="${t.id}">
+        body.innerHTML = d.tickets.length ? `<ion-list lines="full" class="card tight">${d.tickets.map((t) => `<ion-item button class="row" data-t="${t.id}">
             <span class="ri">${icon('message-square')}</span><span class="rb"><span class="rt">${esc(t.subject)}</span><span class="rs">#${t.id}${t.server ? ' · ' + esc(t.server) : ''} · ${esc(t.last_reply || '')}</span></span>
-            ${ticketPill(t.status, t.status_label)}</button>`).join('')}</div>`
-            : `<div class="card"><div class="empty">${icon('life-buoy')}<div>Noch keine Tickets. Wenn etwas nicht klappt, schreib uns.</div></div><button class="btn" data-new2>${icon('plus')}Ticket erstellen</button></div>`;
-        if (d.availability) body.insertAdjacentHTML('afterbegin', `<div class="card"><div class="row ${d.availability.online ? 'ok' : 'warn'}" style="padding:0"><span class="ri">${icon(d.availability.online ? 'circle-check' : 'clock')}</span><span class="rb"><span class="rt" style="color:var(--text);white-space:normal">${esc(d.availability.text)}</span></span></div></div>`);
+            ${ticketPill(t.status, t.status_label)}</ion-item>`).join('')}</ion-list>`
+            : `<ion-card class="card"><div class="empty">${icon('life-buoy')}<div>Noch keine Tickets. Wenn etwas nicht klappt, schreib uns.</div></div><ion-button class="btn" data-new2>${icon('plus')}Ticket erstellen</ion-button></ion-card>`;
+        if (d.availability) body.insertAdjacentHTML('afterbegin', `<ion-card class="card"><ion-item lines="none" class="row ${d.availability.online ? 'ok' : 'warn'}"><span class="ri">${icon(d.availability.online ? 'circle-check' : 'clock')}</span><span class="rb"><span class="rt" style="color:var(--text);white-space:normal">${esc(d.availability.text)}</span></span></ion-item></ion-card>`);
         $$('[data-t]', body).forEach((b) => b.addEventListener('click', () => push(ticketScreen, Number(b.dataset.t))));
         $('[data-new2]', body)?.addEventListener('click', () => push(newTicketScreen, null));
-        body.insertAdjacentHTML('beforeend', `<h2 class="section">Selbst nachlesen</h2><div class="card tight"><button class="row" data-help><span class="ri">${icon('file-text')}</span><span class="rb"><span class="rt">Hilfe-Center</span><span class="rs">Anleitungen und häufige Fragen</span></span><span class="chev">${icon('external-link')}</span></button></div>`);
+        body.insertAdjacentHTML('beforeend', `<h2 class="section">Selbst nachlesen</h2><ion-list lines="full" class="card tight"><ion-item button class="row" data-help><span class="ri">${icon('file-text')}</span><span class="rb"><span class="rt">Hilfe-Center</span><span class="rs">Anleitungen und häufige Fragen</span></span><span class="chev">${icon('external-link')}</span></ion-item></ion-list>`);
         $('[data-help]', body).addEventListener('click', () => push(helpScreen));
     }
 
     async function ticketScreen(el, id) {
-        el.innerHTML = backBtn('Support') + '<div data-body></div>';
+        el.innerHTML = backBtn('Support') + page('<div data-body></div>');
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
@@ -941,20 +1031,21 @@
         body.innerHTML = `<h1 class="title" style="margin-top:6px;font-size:28px">${esc(d.subject)}</h1>
             <p class="subtitle">#${d.id}${d.server ? ' · ' + esc(d.server) : ''} · ${ticketPill(d.status, d.status_label)}</p>
             <div class="msgs">${d.messages.map((m) => `<div class="msg ${m.staff ? 'staff' : 'me'}"><div class="msg-meta">${esc(m.author)} · ${esc(m.date)}</div><div class="msg-body">${esc(m.body)}</div></div>`).join('')}</div>
-            <form class="composer" data-reply><textarea class="input" name="body" placeholder="${d.status === 'closed' ? 'Antworten öffnet das Ticket wieder' : 'Antwort schreiben …'}" maxlength="10000"></textarea>
-            <button class="round" type="submit" aria-label="Senden">${icon('send')}</button></form>
-            ${d.can_rate ? `<div class="card" style="margin-top:14px"><div class="mid" style="font-size:19px">War die Hilfe gut?</div>
-                <div class="btn-row"><button class="btn ghost" data-rate="1">${icon('thumbs-up')}Ja</button><button class="btn ghost" data-rate="-1">${icon('thumbs-down')}Nein</button></div></div>`
+            <form class="composer" data-reply><ion-textarea class="input" name="body" placeholder="${d.status === 'closed' ? 'Antworten öffnet das Ticket wieder' : 'Antwort schreiben …'}" maxlength="10000" rows="2"></ion-textarea>
+            <ion-button class="round" type="submit" aria-label="Senden">${icon('send')}</ion-button></form>
+            ${d.can_rate ? `<ion-card class="card" style="margin-top:14px"><div class="mid" style="font-size:19px">War die Hilfe gut?</div>
+                <div class="btn-row"><ion-button class="btn ghost" data-rate="1">${icon('thumbs-up')}Ja</ion-button><ion-button class="btn ghost" data-rate="-1">${icon('thumbs-down')}Nein</ion-button></div></ion-card>`
               : d.rating ? `<p class="muted center small" style="margin-top:14px">${d.rating > 0 ? 'Danke für deine Bewertung!' : 'Danke für dein Feedback, wir schauen uns das an.'}</p>` : ''}
-            <button class="btn ghost" data-close style="margin-top:14px">${d.status === 'closed' ? 'Ticket wieder öffnen' : 'Ticket schließen'}</button>`;
-        el.scrollTop = el.scrollHeight;
+            <ion-button class="btn ghost" data-close style="margin-top:14px">${d.status === 'closed' ? 'Ticket wieder öffnen' : 'Ticket schließen'}</ion-button>`;
+        const ic = $('ion-content', el);
+        requestAnimationFrame(() => { try { ic?.scrollToBottom?.(0); } catch {} });
         $('[data-reply]', body).addEventListener('submit', async (e) => {
             e.preventDefault();
-            const f = e.target, v = f.body.value.trim();
+            const f = e.target, v = String(fv(f, 'body')).trim();
             if (v.length < 2) return;
-            $('button', f).disabled = true;
+            f.querySelector('[type=submit]').disabled = true;
             try { await api(`/tickets/${id}/reply`, { method: 'POST', body: { body: v } }); haptic(); refresh(); }
-            catch (ex) { toast(ex.message, true); $('button', f).disabled = false; }
+            catch (ex) { toast(ex.message, true); f.querySelector('[type=submit]').disabled = false; }
         });
         $$('[data-rate]', body).forEach((b) => b.addEventListener('click', () => {
             const good = b.dataset.rate === '1';
@@ -962,30 +1053,31 @@
             ask({ title: 'Was können wir besser machen?', fields: [['rating_comment', 'Dein Feedback (optional)', 'text']], button: 'Senden',
                 submit: (v) => api(`/tickets/${id}/rate`, { method: 'POST', body: { rating: -1, rating_comment: v.rating_comment } }) }).then((r) => r && refresh());
         }));
-                $('[data-close]', body).addEventListener('click', async () => {
+        $('[data-close]', body).addEventListener('click', async () => {
             try { await api(`/tickets/${id}/close`, { method: 'POST', body: {} }); refresh(); } catch (ex) { toast(ex.message, true); }
         });
     }
 
     async function newTicketScreen(el, serverId) {
-        el.innerHTML = backBtn() + `<h1 class="title" style="margin-top:6px">Neues Ticket</h1><p class="subtitle">Beschreib kurz, was nicht klappt.</p><div data-body></div>`;
+        el.innerHTML = backBtn() + page(`<h1 class="title" style="margin-top:6px">Neues Ticket</h1><p class="subtitle">Beschreib kurz, was nicht klappt.</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 1);
         let d;
         try { d = await api('/tickets'); } catch (e) { return failed(body, e, refresh); }
         body.innerHTML = `<form data-f>
-            <label class="field"><span>Betreff</span><input class="input" name="subject" maxlength="150" required></label>
-            <label class="field"><span>Thema</span><select class="input" name="category">${Object.entries(d.categories).map(([k, v]) => `<option value="${esc(k)}" ${k === (serverId ? 'technical' : 'general') ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
-            ${d.servers.length ? `<label class="field"><span>Server (optional)</span><select class="input" name="server_id"><option value="">Kein bestimmter Server</option>${d.servers.map((s) => `<option value="${s.id}" ${s.id === serverId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : ''}
-            <label class="field"><span>Nachricht</span><textarea class="input" name="body" maxlength="10000" required></textarea></label>
+            <div class="field"><span>Betreff</span><ion-input class="input" name="subject" maxlength="150" fill="solid"></ion-input></div>
+            <div class="field"><span>Thema</span><ion-select class="input-sel" name="category" value="${esc(serverId ? 'technical' : 'general')}">${Object.entries(d.categories).map(([k, v]) => `<ion-select-option value="${esc(k)}">${esc(v)}</ion-select-option>`).join('')}</ion-select></div>
+            ${d.servers.length ? `<div class="field"><span>Server (optional)</span><ion-select class="input-sel" name="server_id" value="${serverId ? esc(serverId) : ''}"><ion-select-option value="">Kein bestimmter Server</ion-select-option>${d.servers.map((s) => `<ion-select-option value="${s.id}">${esc(s.name)}</ion-select-option>`).join('')}</ion-select></div>` : ''}
+            <div class="field"><span>Nachricht</span><ion-textarea class="input" name="body" maxlength="10000" rows="5"></ion-textarea></div>
             <div class="error-text" data-err></div>
-            <button class="btn" type="submit">${icon('send')}Absenden</button></form>`;
+            <ion-button class="btn" type="submit" expand="block">${icon('send')}Absenden</ion-button></form>`;
+        bindEnter($('[data-f]', body));
         $('[data-f]', body).addEventListener('submit', async (e) => {
             e.preventDefault();
-            const f = e.target, btn = $('button[type=submit]', f);
+            const f = e.target, btn = f.querySelector('[type=submit]');
             btn.disabled = true;
             try {
-                const r = await api('/tickets', { method: 'POST', body: { subject: f.subject.value.trim(), category: f.category.value, server_id: f.server_id?.value || null, body: f.body.value.trim() } });
+                const r = await api('/tickets', { method: 'POST', body: { subject: String(fv(f, 'subject')).trim(), category: fv(f, 'category'), server_id: fv(f, 'server_id') || null, body: String(fv(f, 'body')).trim() } });
                 toast(r.message);
                 stack.pop()?.el.remove();
                 push(ticketScreen, r.id);
@@ -995,28 +1087,29 @@
 
     /* ---------- Finanzen ---------- */
     async function billingScreen(el) {
-        el.innerHTML = `<div class="topbar"><span></span><button class="round" type="button" data-order aria-label="Server bestellen">${icon('plus')}</button></div>
-            <h1 class="title">Finanzen</h1><p class="subtitle">Abos, Guthaben und Rechnungen</p><div data-body></div>`;
+        el.innerHTML = hdr('', roundBtn('data-order', 'plus', 'Server bestellen')) + page(`${refresher}
+            <h1 class="title">Finanzen</h1><p class="subtitle">Abos, Guthaben und Rechnungen</p><div data-body></div>`);
+        bindRefresher(el);
         $('[data-order]', el).addEventListener('click', () => push(shopScreen));
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
         try { d = await api('/billing'); } catch (e) { return failed(body, e, refresh); }
-        const cls = { active: 'ok', suspended: 'err', cancelled: 'warn', expired: '', provisioning: 'info', frozen: 'info' };
+        const cls = { active: 'success', suspended: 'danger', cancelled: 'warning', expired: 'medium', provisioning: 'primary', frozen: 'primary' };
         const w = await api('/wallet').catch(() => null);
-        body.innerHTML = (w ? `<div class="card wallet-card"><div class="card-label">Guthaben</div><div class="big">${esc(w.balance)}</div><div class="btn-row"><button class="btn" data-wallet>${icon('plus')}Aufladen</button><button class="btn ghost" data-wallet>Gutscheine & Freunde</button></div></div>` : '')
-            + `<h2 class="section"${w ? '' : ' style="margin-top:0"'}>Abos</h2>` + (d.subscriptions.length ? d.subscriptions.map((s) => `<div class="card">
-                <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><div class="mid">${esc(s.server)}</div><div class="muted">${esc(s.plan || '')}</div></div><span class="pill ${cls[s.status] || ''}">${esc(s.status_label)}</span></div>
+        body.innerHTML = (w ? `<ion-card class="card wallet-card"><div class="card-label">Guthaben</div><div class="big">${esc(w.balance)}</div><div class="btn-row"><ion-button class="btn" data-wallet>${icon('plus')}Aufladen</ion-button><ion-button class="btn ghost" data-wallet>Gutscheine & Freunde</ion-button></div></ion-card>` : '')
+            + `<h2 class="section"${w ? '' : ' style="margin-top:0"'}>Abos</h2>` + (d.subscriptions.length ? d.subscriptions.map((s) => `<ion-card class="card">
+                <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><div class="mid">${esc(s.server)}</div><div class="muted">${esc(s.plan || '')}</div></div><ion-badge color="${cls[s.status] || 'medium'}">${esc(s.status_label)}</ion-badge></div>
                 <div class="split" style="margin:16px 0 0"><div><div class="card-label small">Monatlich</div><div style="font-weight:700;font-size:18px">${esc(s.monthly)}</div></div>
                 <div><div class="card-label small">${s.status === 'cancelled' ? 'Läuft bis' : 'Bezahlt bis'}</div><div style="font-weight:700;font-size:18px">${esc(s.paid_until || '–')}</div></div></div>
-                ${['active', 'suspended', 'frozen', 'cancelled'].includes(s.status) ? `<button class="btn ghost" data-manage="${s.id}" style="margin-top:14px">${icon('settings')}${s.test ? 'Server behalten' : 'Verwalten'}</button>` : ''}
+                ${['active', 'suspended', 'frozen', 'cancelled'].includes(s.status) ? `<ion-button class="btn ghost" data-manage="${s.id}" style="margin-top:14px">${icon('settings')}${s.test ? 'Server behalten' : 'Verwalten'}</ion-button>` : ''}
                 ${s.status === 'active' ? ''
-                    : s.status === 'suspended' ? `<button class="btn" data-pay="${s.id}">Zahlung prüfen</button>`
-                    : s.status === 'frozen' ? `<div class="muted small" style="margin-top:10px">Eingefroren · ${esc(s.frozen_left || '')} Restlaufzeit gespeichert</div><button class="btn" data-unfreeze="${s.id}">${icon('play')}Wieder starten</button>` : ''}
-            </div>`).join('') : `<div class="card"><div class="empty">${icon('credit-card')}<div>Noch keine Abos.</div></div></div>`);
-        body.insertAdjacentHTML('beforeend', `<h2 class="section">Rechnungen</h2>` + (d.invoices.length ? `<div class="card tight">${d.invoices.map((i) => `<button class="row" data-inv="${i.id}">
-            <span class="ri">${icon('receipt')}</span><span class="rb"><span class="rt">${esc(i.number)}</span><span class="rs">${esc(i.date)}</span></span><span class="rv">${esc(i.free ? 'Kostenlos' : i.amount)}</span></button>`).join('')}</div>`
-            : `<div class="card"><div class="empty">${icon('receipt')}<div>Noch keine Rechnungen.</div></div></div>`));
+                    : s.status === 'suspended' ? `<ion-button class="btn" data-pay="${s.id}">Zahlung prüfen</ion-button>`
+                    : s.status === 'frozen' ? `<div class="muted small" style="margin-top:10px">Eingefroren · ${esc(s.frozen_left || '')} Restlaufzeit gespeichert</div><ion-button class="btn" data-unfreeze="${s.id}">${icon('play')}Wieder starten</ion-button>` : ''}
+            </ion-card>`).join('') : `<ion-card class="card"><div class="empty">${icon('credit-card')}<div>Noch keine Abos.</div></div></ion-card>`);
+        body.insertAdjacentHTML('beforeend', `<h2 class="section">Rechnungen</h2>` + (d.invoices.length ? `<ion-list lines="full" class="card tight">${d.invoices.map((i) => `<ion-item button class="row" data-inv="${i.id}">
+            <span class="ri">${icon('receipt')}</span><span class="rb"><span class="rt">${esc(i.number)}</span><span class="rs">${esc(i.date)}</span></span><span class="rv">${esc(i.free ? 'Kostenlos' : i.amount)}</span></ion-item>`).join('')}</ion-list>`
+            : `<ion-card class="card"><div class="empty">${icon('receipt')}<div>Noch keine Rechnungen.</div></div></ion-card>`));
         $$('[data-inv]', body).forEach((b) => b.addEventListener('click', async () => {
             try { const { url } = await api(`/invoices/${b.dataset.inv}/link`); openExternal(url); } catch (e) { toast(e.message, true); }
         }));
@@ -1028,19 +1121,20 @@
         $$('[data-change]', body).forEach((b) => b.addEventListener('click', () => push(changePlanScreen, b.dataset.change)));
         $$('[data-manage]', body).forEach((b) => b.addEventListener('click', () => push(manageScreen, b.dataset.manage)));
         $$('[data-wallet]', body).forEach((b) => b.addEventListener('click', () => push(walletScreen)));
-        $$('[data-pay]', body).forEach((b) => b.addEventListener('click', () => sheet(`<h3>Zahlung fehlt</h3><p>PayPal konnte die letzte Monatszahlung nicht abbuchen. Prüf in PayPal unter „Automatische Zahlungen“, ob das Zahlungsmittel noch stimmt. Sobald PayPal zahlt, läuft dein Server wieder von selbst.</p><button class="btn" data-pp>PayPal öffnen</button>`, (sh, close) => $('[data-pp]', sh).addEventListener('click', () => { close(); openExternal('https://www.paypal.com/myaccount/autopay/'); }))));
+        $$('[data-pay]', body).forEach((b) => b.addEventListener('click', () => sheet(`<h3>Zahlung fehlt</h3><p>PayPal konnte die letzte Monatszahlung nicht abbuchen. Prüf in PayPal unter „Automatische Zahlungen“, ob das Zahlungsmittel noch stimmt. Sobald PayPal zahlt, läuft dein Server wieder von selbst.</p><ion-button class="btn" data-pp>PayPal öffnen</ion-button>`, (sh, close) => $('[data-pp]', sh).addEventListener('click', () => { close(); openExternal('https://www.paypal.com/myaccount/autopay/'); }))));
         $$('[data-cancel]', body).forEach((b) => b.addEventListener('click', () => push(manageScreen, b.dataset.cancel)));
         $$('[data-cancel-old]', body).forEach((b) => b.addEventListener('click', () => {
             const sub = d.subscriptions.find((s) => String(s.id) === b.dataset.cancel);
             sheet(`<h3>„${esc(sub.server)}“ kündigen?</h3><p>Der Server läuft bis ${esc(sub.paid_until || 'zum Ende des Zeitraums')} weiter und wird danach abgeschaltet. Bestätige mit deinem Passwort.</p>
-                <form><label class="field"><span>Passwort</span><input class="input" name="password" type="password" autocomplete="current-password" required></label>
-                <label class="field"><span>Grund (optional)</span><input class="input" name="reason" maxlength="200"></label><div class="error-text" data-err></div>
-                <div class="btn-row"><button type="button" class="btn ghost" data-x>Abbrechen</button><button class="btn danger" type="submit">Kündigen</button></div></form>`, (sh, close) => {
+                <form novalidate><div class="field"><span>Passwort</span><ion-input class="input" name="password" type="password" autocomplete="current-password" fill="solid"></ion-input></div>
+                <div class="field"><span>Grund (optional)</span><ion-input class="input" name="reason" maxlength="200" fill="solid"></ion-input></div><div class="error-text" data-err></div>
+                <div class="btn-row"><ion-button type="button" class="btn ghost" data-x>Abbrechen</ion-button><ion-button class="btn danger" type="submit">Kündigen</ion-button></div></form>`, (sh, close) => {
                 $('[data-x]', sh).addEventListener('click', close);
-                $('form', sh).addEventListener('submit', async (e) => {
+                const cf = $('form', sh);
+                bindEnter(cf);
+                cf.addEventListener('submit', async (e) => {
                     e.preventDefault();
-                    const f = e.target;
-                    try { const r = await api(`/billing/${sub.id}/cancel`, { method: 'POST', body: { password: f.password.value, reason: f.reason.value } }); close(); toast(r.message); refresh(); }
+                    try { const r = await api(`/billing/${sub.id}/cancel`, { method: 'POST', body: { password: fv(cf, 'password'), reason: fv(cf, 'reason') } }); close(); toast(r.message); refresh(); }
                     catch (ex) { $('[data-err]', sh).textContent = ex.message; }
                 });
             });
@@ -1049,7 +1143,7 @@
 
     /* ---------- Guthaben ---------- */
     async function walletScreen(el) {
-        el.innerHTML = backBtn('Finanzen') + `<h1 class="title" style="margin-top:6px">Guthaben</h1><p class="subtitle">Abos mit Guthaben zahlen, Gutscheine, Freunde einladen.</p><div data-body></div>`;
+        el.innerHTML = backBtn('Finanzen') + page(`<h1 class="title" style="margin-top:6px">Guthaben</h1><p class="subtitle">Abos mit Guthaben zahlen, Gutscheine, Freunde einladen.</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
@@ -1057,7 +1151,7 @@
         const via = () => new Promise((resolve) => {
             if (!(d.paypal && d.stripe)) return resolve(d.stripe ? 'stripe' : 'paypal');
             let picked = null;
-            sheet(`<h3>Wie möchtest du zahlen?</h3><button class="btn" data-v="paypal">PayPal</button><button class="btn ghost" data-v="stripe">${icon('credit-card')}Karte, Apple Pay, EPS …</button>`, (sh, close) => {
+            sheet(`<h3>Wie möchtest du zahlen?</h3><ion-button class="btn" data-v="paypal">PayPal</ion-button><ion-button class="btn ghost" data-v="stripe">${icon('credit-card')}Karte, Apple Pay, EPS …</ion-button>`, (sh, close) => {
                 $$('[data-v]', sh).forEach((b) => b.addEventListener('click', () => { picked = b.dataset.v; close(); resolve(picked); }));
             }, () => { if (!picked) resolve(null); });
         });
@@ -1066,25 +1160,25 @@
             if (!how) return null;
             const r = await api('/wallet/' + kind, { method: 'POST', body: { ...v, via: how } });
             await openExternal(r.url);
-            sheet(`<h3>Bezahlung im Browser</h3><p>Schließ die Zahlung im Browser ab und komm dann zurück. Das Guthaben ist danach sofort da.</p><button class="btn" data-ok>Fertig, aktualisieren</button>`, (sh, close) => {
+            sheet(`<h3>Bezahlung im Browser</h3><p>Schließ die Zahlung im Browser ab und komm dann zurück. Das Guthaben ist danach sofort da.</p><ion-button class="btn" data-ok>Fertig, aktualisieren</ion-button>`, (sh, close) => {
                 $('[data-ok]', sh).addEventListener('click', () => { close(); refresh(); });
             });
             return {};
         };
-        body.innerHTML = `<div class="card wallet-card"><div class="card-label">Dein Guthaben</div><div class="big">${esc(d.balance)}</div>
-                ${d.paypal || d.stripe ? `<div class="chips" style="margin:12px 0 4px">${d.amounts.map((a) => `<button class="chip-btn" data-amt="${a}">${a} €</button>`).join('')}<button class="chip-btn" data-amt="">Anderer Betrag</button></div>` : '<div class="muted small">Aufladen ist gerade nicht möglich.</div>'}</div>
-            <div class="card tight">
-                <button class="row" data-redeem><span class="ri">${icon('star')}</span><span class="rb"><span class="rt">Gutschein einlösen</span><span class="rs">Code von einer Gutscheinkarte</span></span><span class="chev">${icon('chevron-right')}</span></button>
-                ${d.paypal || d.stripe ? `<button class="row" data-gift><span class="ri">${icon('send')}</span><span class="rb"><span class="rt">Gutschein verschenken</span><span class="rs">Guthaben für den Server eines Freundes</span></span><span class="chev">${icon('chevron-right')}</span></button>` : ''}
-            </div>
+        body.innerHTML = `<ion-card class="card wallet-card"><div class="card-label">Dein Guthaben</div><div class="big">${esc(d.balance)}</div>
+                ${d.paypal || d.stripe ? `<div class="chips" style="margin:12px 0 4px">${d.amounts.map((a) => `<button class="chip-btn" data-amt="${a}">${a} €</button>`).join('')}<button class="chip-btn" data-amt="">Anderer Betrag</button></div>` : '<div class="muted small">Aufladen ist gerade nicht möglich.</div>'}</ion-card>
+            <ion-list lines="full" class="card tight">
+                <ion-item button class="row" data-redeem><span class="ri">${icon('star')}</span><span class="rb"><span class="rt">Gutschein einlösen</span><span class="rs">Code von einer Gutscheinkarte</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>
+                ${d.paypal || d.stripe ? `<ion-item button class="row" data-gift><span class="ri">${icon('send')}</span><span class="rb"><span class="rt">Gutschein verschenken</span><span class="rs">Guthaben für den Server eines Freundes</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>` : ''}
+            </ion-list>
             <h2 class="section">Freunde einladen</h2>
-            <div class="card"><div class="muted" style="margin-bottom:10px">${d.ref.has_bonus ? `Dein Freund bekommt ${esc(d.ref.welcome)}, du ${esc(d.ref.bonus)}, sobald er einen Server bezahlt.` : 'Teile deinen Link.'}${d.ref.partner ? ` Als Partner bekommst du zusätzlich ${d.ref.partner} % jeder Zahlung.` : ''}</div>
+            <ion-card class="card"><div class="muted" style="margin-bottom:10px">${d.ref.has_bonus ? `Dein Freund bekommt ${esc(d.ref.welcome)}, du ${esc(d.ref.bonus)}, sobald er einen Server bezahlt.` : 'Teile deinen Link.'}${d.ref.partner ? ` Als Partner bekommst du zusätzlich ${d.ref.partner} % jeder Zahlung.` : ''}</div>
                 <div class="mono small" style="word-break:break-all;margin-bottom:10px">${esc(d.ref.link)}</div>
-                <div class="btn-row"><button class="btn" data-share>${icon('send')}Teilen</button><button class="btn ghost" data-copylink>${icon('copy')}Kopieren</button></div>
-                <div class="split" style="margin-top:14px"><div><div class="card-label small">Registriert</div><div style="font-weight:700;font-size:18px">${d.ref.count}</div></div><div><div class="card-label small">Verdient</div><div style="font-weight:700;font-size:18px">${esc(d.ref.earned)}</div></div></div></div>
-            ${d.cards.length ? `<h2 class="section">Deine Gutscheine</h2><div class="card tight">${d.cards.map((c) => `<button class="row" data-code="${esc(c.code)}" ${c.open ? '' : 'disabled'}><span class="ri">${icon('star')}</span><span class="rb"><span class="rt mono">${esc(c.code)}</span><span class="rs">${esc(c.amount)} · ${c.open ? 'gültig bis ' + esc(c.until || '') : 'eingelöst'}</span></span>${c.open ? `<span class="chev">${icon('copy')}</span>` : ''}</button>`).join('')}</div>` : ''}
+                <div class="btn-row"><ion-button class="btn" data-share>${icon('send')}Teilen</ion-button><ion-button class="btn ghost" data-copylink>${icon('copy')}Kopieren</ion-button></div>
+                <div class="split" style="margin-top:14px"><div><div class="card-label small">Registriert</div><div style="font-weight:700;font-size:18px">${d.ref.count}</div></div><div><div class="card-label small">Verdient</div><div style="font-weight:700;font-size:18px">${esc(d.ref.earned)}</div></div></div></ion-card>
+            ${d.cards.length ? `<h2 class="section">Deine Gutscheine</h2><ion-list lines="full" class="card tight">${d.cards.map((c) => `<ion-item button class="row" data-code="${esc(c.code)}" ${c.open ? '' : 'disabled'}><span class="ri">${icon('star')}</span><span class="rb"><span class="rt mono">${esc(c.code)}</span><span class="rs">${esc(c.amount)} · ${c.open ? 'gültig bis ' + esc(c.until || '') : 'eingelöst'}</span></span>${c.open ? `<span class="chev">${icon('copy')}</span>` : ''}</ion-item>`).join('')}</ion-list>` : ''}
             <h2 class="section">Verlauf</h2>
-            ${d.history.length ? `<div class="card tight">${d.history.map((t) => `<div class="row"><span class="rb"><span class="rt">${esc(t.label)}</span><span class="rs">${esc(t.note || '')}</span><span class="rs">${esc(t.date)}</span></span><span class="rv" style="color:${t.plus ? 'var(--ok)' : 'var(--text)'}">${esc(t.amount)}</span></div>`).join('')}</div>`
+            ${d.history.length ? `<ion-list lines="full" class="card tight">${d.history.map((t) => `<ion-item class="row"><span class="rb"><span class="rt">${esc(t.label)}</span><span class="rs">${esc(t.note || '')}</span><span class="rs">${esc(t.date)}</span></span><span class="rv" style="color:${t.plus ? 'var(--ok)' : 'var(--text)'}">${esc(t.amount)}</span></ion-item>`).join('')}</ion-list>`
                 : `<div class="empty">${icon('credit-card')}<div>Noch keine Bewegungen. Lade auf, lös einen Gutschein ein oder lad Freunde ein.</div></div>`}`;
         $$('[data-amt]', body).forEach((b) => b.addEventListener('click', () => {
             if (b.dataset.amt) return start('topup', { amount: Number(b.dataset.amt) }).catch((e) => toast(e.message, true));
@@ -1105,7 +1199,7 @@
 
     /* ---------- ein Abo verwalten ---------- */
     async function manageScreen(el, id) {
-        el.innerHTML = backBtn('Finanzen') + '<div data-body></div>';
+        el.innerHTML = backBtn('Finanzen') + page('<div data-body></div>');
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
@@ -1114,24 +1208,24 @@
         const done = (r) => { if (r) { haptic(); refresh(); } };
         const call = async (path, method, payload) => { try { const r = await api(`/plans/${id}/${path}`, { method, body: payload || {} }); toast(r.message); haptic(); refresh(); } catch (e) { toast(e.message, true); } };
         body.innerHTML = `<h1 class="title" style="margin-top:6px">${esc(d.name)}</h1><p class="subtitle">${esc(d.plan)} · ${esc(payLabel)}</p>
-            <div class="card"><div class="split"><div><div class="card-label small">${d.cancelled ? 'Läuft bis' : 'Bezahlt bis'}</div><div style="font-weight:700;font-size:18px">${esc(d.paid_until || '–')}</div></div>
+            <ion-card class="card"><div class="split"><div><div class="card-label small">${d.cancelled ? 'Läuft bis' : 'Bezahlt bis'}</div><div style="font-weight:700;font-size:18px">${esc(d.paid_until || '–')}</div></div>
                 <div><div class="card-label small">${d.yearly ? 'Pro Jahr' : 'Pro Monat'}</div><div style="font-weight:700;font-size:18px">${esc(d.price)}</div></div></div>
-                ${d.wallet ? `<div class="muted small" style="margin-top:12px">Dein Guthaben: ${esc(d.balance)}</div>` : ''}</div>
-            ${d.payment === 'test' ? `<h2 class="section">Server behalten</h2><div class="card"><div class="muted" style="margin-bottom:12px">Wähl ein Paket. Bezahlt wird mit Guthaben; Dateien und Einstellungen bleiben.</div><button class="btn" data-keep>${icon('check')}Server behalten</button><button class="btn ghost" data-topup>Guthaben aufladen</button></div>` : ''}
-            ${d.payment === 'credit' && !d.cancelled ? `<h2 class="section">Zahlung mit Guthaben</h2><div class="card tight">
-                <label class="row" style="padding:12px 4px"><input type="checkbox" data-auto ${d.auto_renew ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--accent)"><span class="rb"><span class="rt">Automatisch verlängern</span><span class="rs">Einen Tag vor Ablauf aus dem Guthaben</span></span></label>
-                ${d.price_year ? `<button class="row" data-period><span class="ri">${icon('clock')}</span><span class="rb"><span class="rt">Nächster Zeitraum: ${d.period_months >= 12 ? '12 Monate' : '1 Monat'}</span><span class="rs">1 Monat ${esc(d.price_month)} · 12 Monate ${esc(d.price_year)} (−${d.yearly_discount} %)</span></span><span class="chev">${icon('chevron-right')}</span></button>` : ''}
-                ${d.can_pay_now ? `<button class="row link" data-paynow><span class="ri">${icon('credit-card')}</span><span class="rb"><span class="rt">Jetzt ${esc(d.price)} zahlen</span></span></button>` : ''}</div>` : ''}
-            ${d.can_to_credit ? `<h2 class="section">Lieber mit Guthaben zahlen</h2><div class="card"><div class="muted" style="margin-bottom:12px">PayPal bucht nichts mehr ab. Deine bezahlte Zeit bleibt, danach verlängert sich das Abo aus deinem Guthaben.</div><button class="btn ghost" data-tocredit>Auf Guthaben umstellen</button></div>` : ''}
-            ${d.addons.length ? `<h2 class="section">Extras</h2><div class="card tight">${d.addons.map((a) => `<button class="row" data-addon="${a.id}"><span class="ri">${icon('plus')}</span><span class="rb"><span class="rt">${esc(a.label)}</span><span class="rs">${esc(a.price)} / Monat${a.qty ? ' · gebucht: ' + a.qty + '×' : ''}</span></span><span class="chev">${icon('chevron-right')}</span></button>`).join('')}</div>` : ''}
-            ${d.can_cancel ? `<h2 class="section">Kündigen</h2><div class="card tight">
-                ${d.can_freeze ? `<button class="row" data-freeze><span class="ri">${icon('clock')}</span><span class="rb"><span class="rt">Pause gefällig?</span><span class="rs">Einfrieren: nichts wird abgebucht, Dateien bleiben</span></span><span class="chev">${icon('chevron-right')}</span></button>` : ''}
-                ${d.offer ? `<button class="row" data-offer><span class="ri" style="color:var(--ok)">${icon('star')}</span><span class="rb"><span class="rt">${esc(d.offer)} Guthaben als Dankeschön</span><span class="rs">Bleib bei uns und wir schreiben es dir sofort gut</span></span><span class="chev">${icon('chevron-right')}</span></button>` : ''}
-                <button class="row danger" data-cancel><span class="ri">${icon('x')}</span><span class="rb"><span class="rt">Abo kündigen</span></span></button></div>` : ''}`;
+                ${d.wallet ? `<div class="muted small" style="margin-top:12px">Dein Guthaben: ${esc(d.balance)}</div>` : ''}</ion-card>
+            ${d.payment === 'test' ? `<h2 class="section">Server behalten</h2><ion-card class="card"><div class="muted" style="margin-bottom:12px">Wähl ein Paket. Bezahlt wird mit Guthaben; Dateien und Einstellungen bleiben.</div><ion-button class="btn" data-keep>${icon('check')}Server behalten</ion-button><ion-button class="btn ghost" data-topup>Guthaben aufladen</ion-button></ion-card>` : ''}
+            ${d.payment === 'credit' && !d.cancelled ? `<h2 class="section">Zahlung mit Guthaben</h2><ion-list lines="full" class="card tight">
+                <ion-item lines="none" class="row check"><span class="rb"><span class="rt">Automatisch verlängern</span><span class="rs">Einen Tag vor Ablauf aus dem Guthaben</span></span><ion-checkbox data-auto slot="end" ${d.auto_renew ? 'checked' : ''}></ion-checkbox></ion-item>
+                ${d.price_year ? `<ion-item button class="row" data-period><span class="ri">${icon('clock')}</span><span class="rb"><span class="rt">Nächster Zeitraum: ${d.period_months >= 12 ? '12 Monate' : '1 Monat'}</span><span class="rs">1 Monat ${esc(d.price_month)} · 12 Monate ${esc(d.price_year)} (−${d.yearly_discount} %)</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>` : ''}
+                ${d.can_pay_now ? `<ion-item button lines="none" class="row link" data-paynow><span class="ri">${icon('credit-card')}</span><span class="rb"><span class="rt">Jetzt ${esc(d.price)} zahlen</span></span></ion-item>` : ''}</ion-list>` : ''}
+            ${d.can_to_credit ? `<h2 class="section">Lieber mit Guthaben zahlen</h2><ion-card class="card"><div class="muted" style="margin-bottom:12px">PayPal bucht nichts mehr ab. Deine bezahlte Zeit bleibt, danach verlängert sich das Abo aus deinem Guthaben.</div><ion-button class="btn ghost" data-tocredit>Auf Guthaben umstellen</ion-button></ion-card>` : ''}
+            ${d.addons.length ? `<h2 class="section">Extras</h2><ion-list lines="full" class="card tight">${d.addons.map((a) => `<ion-item button class="row" data-addon="${a.id}"><span class="ri">${icon('plus')}</span><span class="rb"><span class="rt">${esc(a.label)}</span><span class="rs">${esc(a.price)} / Monat${a.qty ? ' · gebucht: ' + a.qty + '×' : ''}</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`).join('')}</ion-list>` : ''}
+            ${d.can_cancel ? `<h2 class="section">Kündigen</h2><ion-list lines="full" class="card tight">
+                ${d.can_freeze ? `<ion-item button class="row" data-freeze><span class="ri">${icon('clock')}</span><span class="rb"><span class="rt">Pause gefällig?</span><span class="rs">Einfrieren: nichts wird abgebucht, Dateien bleiben</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>` : ''}
+                ${d.offer ? `<ion-item button class="row" data-offer><span class="ri" style="color:var(--ok)">${icon('star')}</span><span class="rb"><span class="rt">${esc(d.offer)} Guthaben als Dankeschön</span><span class="rs">Bleib bei uns und wir schreiben es dir sofort gut</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>` : ''}
+                <ion-item button class="row danger" data-cancel><span class="ri">${icon('x')}</span><span class="rb"><span class="rt">Abo kündigen</span></span></ion-item></ion-list>` : ''}`;
         $('[data-topup]', body)?.addEventListener('click', () => push(walletScreen));
         $('[data-keep]', body)?.addEventListener('click', () => ask({ title: 'Server behalten', fields: [['plan_id', 'Paket', 'select', d.keep_plans[0]?.id, Object.fromEntries(d.keep_plans.map((p) => [p.id, p.label]))], ['months', 'Zahlen für', 'select', '1', { 1: '1 Monat', 12: `12 Monate (−${d.yearly_discount} %)` }]], button: 'Behalten',
             submit: (v) => api(`/plans/${id}/keep`, { method: 'POST', body: { plan_id: Number(v.plan_id), months: Number(v.months) } }) }).then(done));
-        $('[data-auto]', body)?.addEventListener('change', (e) => call('settings', 'PUT', { auto_renew: e.target.checked }));
+        $('[data-auto]', body)?.addEventListener('ionChange', (e) => call('settings', 'PUT', { auto_renew: e.target.checked }));
         $('[data-period]', body)?.addEventListener('click', () => ask({ title: 'Nächster Zeitraum', fields: [['period_months', 'Zahlen für', 'select', String(d.period_months), { 1: '1 Monat – ' + d.price_month, 12: '12 Monate – ' + d.price_year }]], button: 'Speichern',
             submit: (v) => api(`/plans/${id}/settings`, { method: 'PUT', body: { period_months: Number(v.period_months) } }) }).then(done));
         $('[data-paynow]', body)?.addEventListener('click', () => call('pay-now', 'POST'));
@@ -1153,7 +1247,7 @@
 
     /* ---------- Team-Modus ---------- */
     async function teamScreen(el) {
-        el.innerHTML = backBtn('Konto') + `<h1 class="title" style="margin-top:6px">Team</h1><p class="subtitle">Tickets, Nodes und Server auf einen Blick.</p><div data-body></div>`;
+        el.innerHTML = backBtn('Konto') + page(`<h1 class="title" style="margin-top:6px">Team</h1><p class="subtitle">Tickets, Nodes und Server auf einen Blick.</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
@@ -1161,67 +1255,69 @@
         body.innerHTML = `<div class="meters">
                 <div class="meter"><div class="ml">Offene Tickets</div><div class="mv">${d.tickets_open}</div><div class="ms">${d.tickets_mine} für dich</div></div>
                 <div class="meter"><div class="ml">Neue Abos heute</div><div class="mv">${d.new_subs_today}</div><div class="ms">${d.today ? 'Einnahmen ' + esc(d.today) : '&nbsp;'}</div></div></div>
-            ${d.mrr ? `<div class="card"><div class="card-label">Monatlich wiederkehrend</div><div class="big">${esc(d.mrr)}</div></div>` : ''}
-            <div class="card tight">
-                <button class="row" data-tk><span class="ri">${icon('message-square')}</span><span class="rb"><span class="rt">Tickets</span><span class="rs">${d.on_duty.length ? 'Im Dienst: ' + esc(d.on_duty.join(', ')) : 'Gerade niemand im Dienst'}</span></span><span class="chev">${icon('chevron-right')}</span></button>
-                <button class="row" data-sv><span class="ri">${icon('server')}</span><span class="rb"><span class="rt">Server suchen</span><span class="rs">Name, Kunde oder E-Mail · Start/Stopp</span></span><span class="chev">${icon('chevron-right')}</span></button></div>
-            ${d.nodes.length ? `<h2 class="section">Nodes</h2><div class="card tight">${d.nodes.map((n) => `<div class="row ${n.up ? '' : 'err'}"><span class="ri">${icon(n.up ? 'circle-check' : 'circle-x')}</span><span class="rb"><span class="rt">${esc(n.name)}</span><span class="rs">${n.up ? `RAM ${n.memory ?? '–'} % · Speicher ${n.disk ?? '–'} %` : 'nicht erreichbar'}</span></span></div>`).join('')}</div>` : ''}`;
+            ${d.mrr ? `<ion-card class="card"><div class="card-label">Monatlich wiederkehrend</div><div class="big">${esc(d.mrr)}</div></ion-card>` : ''}
+            <ion-list lines="full" class="card tight">
+                <ion-item button class="row" data-tk><span class="ri">${icon('message-square')}</span><span class="rb"><span class="rt">Tickets</span><span class="rs">${d.on_duty.length ? 'Im Dienst: ' + esc(d.on_duty.join(', ')) : 'Gerade niemand im Dienst'}</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>
+                <ion-item button class="row" data-sv><span class="ri">${icon('server')}</span><span class="rb"><span class="rt">Server suchen</span><span class="rs">Name, Kunde oder E-Mail · Start/Stopp</span></span><span class="chev">${icon('chevron-right')}</span></ion-item></ion-list>
+            ${d.nodes.length ? `<h2 class="section">Nodes</h2><ion-list lines="full" class="card tight">${d.nodes.map((n) => `<ion-item lines="full" class="row ${n.up ? '' : 'err'}"><span class="ri">${icon(n.up ? 'circle-check' : 'circle-x')}</span><span class="rb"><span class="rt">${esc(n.name)}</span><span class="rs">${n.up ? `RAM ${n.memory ?? '–'} % · Speicher ${n.disk ?? '–'} %` : 'nicht erreichbar'}</span></span></ion-item>`).join('')}</ion-list>` : ''}`;
         $('[data-tk]', body).addEventListener('click', () => push(teamTicketsScreen));
         $('[data-sv]', body).addEventListener('click', () => push(teamServersScreen));
     }
 
     async function teamTicketsScreen(el, status = 'open') {
-        el.innerHTML = backBtn('Team') + `<h1 class="title" style="margin-top:6px">Tickets</h1><div class="chips" style="margin:8px 0 14px">${[['open', 'Offen'], ['answered', 'Beantwortet'], ['closed', 'Zu']].map(([k, v]) => `<button class="chip-btn ${k === status ? 'on' : ''}" data-st="${k}">${v}</button>`).join('')}</div><div data-body></div>`;
-        $$('[data-st]', el).forEach((b) => b.addEventListener('click', () => { pop(); push(teamTicketsScreen, b.dataset.st); }));
+        el.innerHTML = backBtn('Team') + page(`<h1 class="title" style="margin-top:6px">Tickets</h1><ion-segment class="yh-seg" value="${esc(status)}" style="margin-top:8px">${[['open', 'Offen'], ['answered', 'Beantwortet'], ['closed', 'Zu']].map(([k, v]) => `<ion-segment-button value="${k}"><ion-label>${v}</ion-label></ion-segment-button>`).join('')}</ion-segment><div data-body></div>`);
+        $('ion-segment', el)?.addEventListener('ionChange', (e) => { const v = e.detail.value || e.target.value; if (v && v !== status) { pop(); push(teamTicketsScreen, v); } });
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
         try { d = await api('/team/tickets?status=' + status); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = d.items.length ? `<div class="card tight">${d.items.map((t) => `<button class="row" data-t="${t.id}"><span class="ri" style="${t.priority === 'high' ? 'color:var(--err)' : ''}">${icon('message-square')}</span><span class="rb"><span class="rt">${esc(t.subject)}</span><span class="rs">#${t.id} · ${esc(t.user || '')} · ${esc(t.last)}${t.mine ? ' · dir zugewiesen' : ''}</span></span><span class="chev">${icon('chevron-right')}</span></button>`).join('')}</div>`
+        body.innerHTML = d.items.length ? `<ion-list lines="full" class="card tight">${d.items.map((t) => `<ion-item button class="row" data-t="${t.id}"><span class="ri" style="${t.priority === 'high' ? 'color:var(--err)' : ''}">${icon('message-square')}</span><span class="rb"><span class="rt">${esc(t.subject)}</span><span class="rs">#${t.id} · ${esc(t.user || '')} · ${esc(t.last)}${t.mine ? ' · dir zugewiesen' : ''}</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`).join('')}</ion-list>`
             : `<div class="empty">${icon('check')}<div>Nichts offen.</div></div>`;
         $$('[data-t]', body).forEach((b) => b.addEventListener('click', () => push(teamTicketScreen, Number(b.dataset.t))));
     }
 
     async function teamTicketScreen(el, id) {
-        el.innerHTML = backBtn('Tickets') + '<div data-body></div>';
+        el.innerHTML = backBtn('Tickets') + page('<div data-body></div>');
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
         try { d = await api('/team/tickets/' + id); } catch (e) { return failed(body, e, refresh); }
         body.innerHTML = `<h1 class="title" style="margin-top:6px;font-size:26px">${esc(d.subject)}</h1><p class="subtitle">#${d.id} · ${esc(d.user.name)}${d.server ? ' · ' + esc(d.server) : ''}</p>
-            ${d.user.notes || d.user.tags.length ? `<div class="card"><div class="card-label">Notizen</div>${d.user.tags.length ? `<div class="muted small">${esc(d.user.tags.join(', '))}</div>` : ''}<div style="white-space:pre-wrap">${esc(d.user.notes || '')}</div></div>` : ''}
+            ${d.user.notes || d.user.tags.length ? `<ion-card class="card"><div class="card-label">Notizen</div>${d.user.tags.length ? `<div class="muted small">${esc(d.user.tags.join(', '))}</div>` : ''}<div style="white-space:pre-wrap">${esc(d.user.notes || '')}</div></ion-card>` : ''}
             <div class="msgs">${d.messages.map((m) => `<div class="msg ${m.staff ? 'me' : ''}" ${m.internal ? 'style="opacity:.7;border:1px dashed var(--warn)"' : ''}><div class="small muted">${esc(m.name || '')} · ${esc(m.at)}${m.internal ? ' · intern' : ''}</div><div style="white-space:pre-wrap">${esc(m.body)}</div></div>`).join('')}</div>
             <form data-f style="margin-top:14px">
                 ${d.templates.length || d.ai ? `<div class="chips" style="margin-bottom:8px">${d.ai ? '<button type="button" class="chip-btn" data-ai>KI-Vorschlag</button>' : ''}${d.templates.map((t, i) => `<button type="button" class="chip-btn" data-tpl="${i}">${esc(t.title)}</button>`).join('')}</div>` : ''}
-                <label class="field"><span>Antwort</span><textarea class="input" name="body" rows="6"></textarea></label>
-                <label class="row" style="padding:8px 4px"><input type="checkbox" name="internal" style="width:22px;height:22px;accent-color:var(--accent)"><span class="rb"><span class="rt">Interne Notiz</span></span></label>
-                <label class="row" style="padding:8px 4px"><input type="checkbox" name="close" style="width:22px;height:22px;accent-color:var(--accent)"><span class="rb"><span class="rt">Danach schließen</span></span></label>
-                <button class="btn" type="submit">${icon('send')}Senden</button></form>`;
+                <div class="field"><span>Antwort</span><ion-textarea class="input" name="body" rows="6"></ion-textarea></div>
+                <ion-item lines="none" class="row check"><span class="rb"><span class="rt">Interne Notiz</span></span><ion-checkbox name="internal" slot="end"></ion-checkbox></ion-item>
+                <ion-item lines="none" class="row check"><span class="rb"><span class="rt">Danach schließen</span></span><ion-checkbox name="close" slot="end"></ion-checkbox></ion-item>
+                <ion-button class="btn" type="submit" expand="block" style="margin-top:12px">${icon('send')}Senden</ion-button></form>`;
         const f = $('[data-f]', body);
-        $$('[data-tpl]', f).forEach((b) => b.addEventListener('click', () => { f.body.value = d.templates[b.dataset.tpl].body; }));
+        bindEnter(f);
+        $$('[data-tpl]', f).forEach((b) => b.addEventListener('click', () => { fel(f, 'body').value = d.templates[b.dataset.tpl].body; }));
         $('[data-ai]', f)?.addEventListener('click', async (e) => {
             e.target.disabled = true; e.target.textContent = 'Schreibe …';
-            try { f.body.value = (await api(`/team/tickets/${id}/draft`, { method: 'POST', body: {} })).draft; } catch (ex) { toast(ex.message, true); }
+            try { fel(f, 'body').value = (await api(`/team/tickets/${id}/draft`, { method: 'POST', body: {} })).draft; } catch (ex) { toast(ex.message, true); }
             e.target.disabled = false; e.target.textContent = 'KI-Vorschlag';
         });
         f.addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (f.body.value.trim().length < 2) return;
-            try { toast((await api(`/team/tickets/${id}/reply`, { method: 'POST', body: { body: f.body.value, internal: f.internal.checked, close: f.close.checked } })).message); haptic(); refresh(); } catch (ex) { toast(ex.message, true); }
+            if (String(fv(f, 'body')).trim().length < 2) return;
+            try { toast((await api(`/team/tickets/${id}/reply`, { method: 'POST', body: { body: fv(f, 'body'), internal: fc(f, 'internal'), close: fc(f, 'close') } })).message); haptic(); refresh(); } catch (ex) { toast(ex.message, true); }
         });
     }
 
     async function teamServersScreen(el) {
-        el.innerHTML = backBtn('Team') + `<h1 class="title" style="margin-top:6px">Server</h1><form data-s class="composer" style="margin:8px 0 14px"><input class="input" name="q" placeholder="Name, Kunde oder E-Mail" autocomplete="off"><button class="round" aria-label="Suchen">${icon('search')}</button></form><div data-body></div>`;
+        el.innerHTML = backBtn('Team') + page(`<h1 class="title" style="margin-top:6px">Server</h1><form data-s class="composer" style="margin:8px 0 14px"><ion-input class="input" name="q" placeholder="Name, Kunde oder E-Mail" autocomplete="off" fill="solid" enterkeyhint="search"></ion-input><ion-button class="round" type="submit" aria-label="Suchen">${icon('search')}</ion-button></form><div data-body></div>`);
+        bindEnter($('[data-s]', el));
         const body = $('[data-body]', el);
         const load = async () => {
             loading(body, 2);
             try {
-                const d = await api('/team/servers?q=' + encodeURIComponent($('[data-s]', el).q.value.trim()));
-                body.innerHTML = d.items.length ? `<div class="card tight">${d.items.map((s) => `<button class="row" data-sv="${s.id}"><span class="ri" style="color:${s.paused ? 'var(--err)' : s.state === 'running' ? 'var(--ok)' : 'var(--muted)'}">${icon('server')}</span><span class="rb"><span class="rt">${esc(s.name)}</span><span class="rs">${esc(s.user || '?')} · ${esc(s.game || '')} · ${esc(s.node || '')}${s.paused ? ' · pausiert' : ''}</span></span><span class="chev">${icon('chevron-right')}</span></button>`).join('')}</div>` : `<div class="empty">${icon('search')}<div>Nichts gefunden.</div></div>`;
+                const d = await api('/team/servers?q=' + encodeURIComponent(String(fv($('[data-s]', el), 'q')).trim()));
+                body.innerHTML = d.items.length ? `<ion-list lines="full" class="card tight">${d.items.map((s) => `<ion-item button class="row" data-sv="${s.id}"><span class="ri" style="color:${s.paused ? 'var(--err)' : s.state === 'running' ? 'var(--ok)' : 'var(--muted)'}">${icon('server')}</span><span class="rb"><span class="rt">${esc(s.name)}</span><span class="rs">${esc(s.user || '?')} · ${esc(s.game || '')} · ${esc(s.node || '')}${s.paused ? ' · pausiert' : ''}</span></span><span class="chev">${icon('chevron-right')}</span></ion-item>`).join('')}</ion-list>` : `<div class="empty">${icon('search')}<div>Nichts gefunden.</div></div>`;
                 $$('[data-sv]', body).forEach((b) => b.addEventListener('click', () => {
                     const s = d.items.find((x) => x.id === b.dataset.sv);
-                    sheet(`<h3>${esc(s.name)}</h3><p>${esc(s.user || '')}</p>${['start', 'restart', 'stop', 'kill'].map((g) => `<button class="btn ${g === 'kill' ? 'danger' : g === 'start' ? '' : 'ghost'}" data-g="${g}">${{ start: 'Starten', restart: 'Neustarten', stop: 'Stoppen', kill: 'Hart stoppen' }[g]}</button>`).join('')}`, (sh, close) => {
+                    sheet(`<h3>${esc(s.name)}</h3><p>${esc(s.user || '')}</p>${['start', 'restart', 'stop', 'kill'].map((g) => `<ion-button class="btn ${g === 'kill' ? 'danger' : g === 'start' ? '' : 'ghost'}" data-g="${g}">${{ start: 'Starten', restart: 'Neustarten', stop: 'Stoppen', kill: 'Hart stoppen' }[g]}</ion-button>`).join('')}`, (sh, close) => {
                         $$('[data-g]', sh).forEach((x) => x.addEventListener('click', async () => { close(); try { toast((await api(`/team/servers/${s.id}/power`, { method: 'POST', body: { signal: x.dataset.g } })).message); haptic(); } catch (e) { toast(e.message, true); } }));
                     });
                 }));
@@ -1233,32 +1329,33 @@
 
     /* ---------- Konto ---------- */
     const avatarHtml = (u, size = 44) => `<span class="srv-icon" style="width:${size}px;height:${size}px;border-radius:50%;font:700 ${Math.round(size / 2.6)}px/1 Archivo,sans-serif;overflow:hidden">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(u.initials || '?')}</span>`;
-    const navRow = (attr, ic, title, sub, cls = '') => `<button class="row ${cls}" ${attr}><span class="ri">${icon(ic)}</span><span class="rb"><span class="rt">${title}</span>${sub ? `<span class="rs">${sub}</span>` : ''}</span><span class="chev">${icon('chevron-right')}</span></button>`;
+    const navRow = (attr, ic, title, sub, cls = '') => `<ion-item button class="row ${cls}" ${attr}><span class="ri">${icon(ic)}</span><span class="rb"><span class="rt">${title}</span>${sub ? `<span class="rs">${sub}</span>` : ''}</span><span class="chev">${icon('chevron-right')}</span></ion-item>`;
 
     async function accountScreen(el) {
-        el.innerHTML = `<div class="topbar"></div><h1 class="title">Konto</h1><p class="subtitle">&nbsp;</p><div data-body></div>`;
+        el.innerHTML = hdr() + page(`${refresher}<h1 class="title">Konto</h1><p class="subtitle">&nbsp;</p><div data-body></div>`);
+        bindRefresher(el);
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api('/me'); me = d.user; } catch (e) { return failed(body, e, refresh); }
         const u = d.user;
         $('.subtitle', el).textContent = u.email;
-        body.innerHTML = `<div class="card tight"><button class="row" data-go="profile">${avatarHtml(u)}
-                <span class="rb"><span class="rt">${esc(u.name)}</span><span class="rs">Kunde seit ${new Date(u.created_at).toLocaleDateString('de-AT', { month: 'long', year: 'numeric' })}</span></span><span class="chev">${icon('chevron-right')}</span></button></div>
-            ${['admin', 'support'].includes(u.role) ? `<div class="card tight">${navRow('data-go="team"', 'shield-check', 'Team-Modus', 'Tickets, Nodes, Server')}</div>` : ''}
-            <div class="card tight">
+        body.innerHTML = `<ion-list lines="full" class="card tight"><ion-item button class="row" data-go="profile">${avatarHtml(u)}
+                <span class="rb"><span class="rt">${esc(u.name)}</span><span class="rs">Kunde seit ${new Date(u.created_at).toLocaleDateString('de-AT', { month: 'long', year: 'numeric' })}</span></span><span class="chev">${icon('chevron-right')}</span></ion-item></ion-list>
+            ${['admin', 'support'].includes(u.role) ? `<ion-list lines="full" class="card tight">${navRow('data-go="team"', 'shield-check', 'Team-Modus', 'Tickets, Nodes, Server')}</ion-list>` : ''}
+            <ion-list lines="full" class="card tight">
                 ${navRow('data-go="notes"', 'bell', 'Mitteilungen', d.unread ? `${d.unread} ungelesen` : 'Alles gelesen')}
                 ${navRow('data-push', 'send', desktop ? 'Windows-Benachrichtigungen' : 'Push-Mitteilungen', pushState())}
                 ${navRow('data-alerts', 'alert-triangle', 'Server-Warnungen', d.server_alerts ? 'An: bei Absturz, vollem Speicher, Backup-Fehler' : 'Aus')}
-            </div>
-            <div class="card tight">
+            </ion-list>
+            <ion-list lines="full" class="card tight">
                 ${navRow('data-go="profile"', 'user', 'Profil', 'Name, E-Mail, Bild')}
                 ${navRow('data-go="address"', 'receipt', 'Rechnungsadresse', 'Steht auf deinen Rechnungen')}
                 ${navRow('data-go="wallet"', 'credit-card', 'Guthaben', 'Aufladen, Gutscheine, Freunde einladen')}
                 ${navRow('data-go="security"', u.two_factor ? 'shield-check' : 'shield', 'Sicherheit', u.two_factor ? 'Zwei-Faktor aktiv' : 'Zwei-Faktor ist aus')}
                 ${navRow('data-go="tokens"', 'code', 'API-Zugänge & Geräte', 'Wer auf dein Konto zugreift')}
-            </div>
-            <div class="card tight">
+            </ion-list>
+            <ion-list lines="full" class="card tight">
                 ${navRow('data-go="help"', 'file-text', 'Hilfe-Center', 'Anleitungen und häufige Fragen')}
                 ${navRow('data-go="news"', 'newspaper', 'Neuigkeiten', 'Was sich zuletzt geändert hat')}
                 ${navRow('data-go="ideas"', 'star', 'Ideen & Wünsche', 'Funktionen vorschlagen und voten')}
@@ -1266,8 +1363,8 @@
                 ${navRow('data-web="/legal/terms"', 'file-text', 'AGB')}
                 ${navRow('data-web="/legal/privacy"', 'lock', 'Datenschutz')}
                 ${navRow('data-web="/legal/imprint"', 'info', 'Impressum')}
-            </div>
-            <div class="card tight"><button class="row danger" data-out><span class="ri">${icon('log-out')}</span><span class="rb"><span class="rt">Abmelden</span></span></button></div>
+            </ion-list>
+            <ion-list lines="full" class="card tight"><ion-item button class="row danger" data-out><span class="ri">${icon('log-out')}</span><span class="rb"><span class="rt">Abmelden</span></span></ion-item></ion-list>
             <p class="muted small center">Your Hoster App ${VERSION}</p>`;
         const screens = { notes: notificationsScreen, profile: profileScreen, address: addressScreen, security: securityScreen, tokens: tokensScreen, help: helpScreen, news: changelogScreen, ideas: ideasScreen, wallet: walletScreen, team: teamScreen };
         $$('[data-go]', body).forEach((b) => b.addEventListener('click', () => push(screens[b.dataset.go])));
@@ -1280,27 +1377,29 @@
     }
 
     async function profileScreen(el) {
-        el.innerHTML = backBtn('Konto') + `<h1 class="title" style="margin-top:6px">Profil</h1><p class="subtitle">&nbsp;</p><div data-body></div>`;
+        el.innerHTML = backBtn('Konto') + page(`<h1 class="title" style="margin-top:6px">Profil</h1><p class="subtitle">&nbsp;</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api('/account'); } catch (e) { return failed(body, e, refresh); }
         $('.subtitle', el).textContent = d.verified ? 'E-Mail bestätigt' : 'E-Mail noch nicht bestätigt';
-        body.innerHTML = `<div class="card" style="display:flex;gap:16px;align-items:center">${avatarHtml({ avatar: d.avatar, initials: (d.name || '?').slice(0, 2).toUpperCase() }, 72)}
-                <div style="flex:1"><label class="btn ghost" style="margin:0 0 8px;cursor:pointer">${icon('plus')}Bild wählen<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-file></label>
-                ${d.avatar && !String(d.avatar).startsWith('http') ? `<button class="btn ghost" style="margin:0;color:var(--err)" data-rmpic>Bild entfernen</button>` : ''}</div></div>
-            ${d.verified ? '' : `<div class="card"><div class="row warn" style="padding:0 0 10px"><span class="ri">${icon('mail')}</span><span class="rb"><span class="rt" style="color:var(--text)">Bitte bestätige deine E-Mail-Adresse</span><span class="rs">Ohne Bestätigung kannst du nichts bestellen.</span></span></div><button class="btn ghost" data-verify>Link nochmal senden</button></div>`}
-            <form data-f novalidate>
-                <label class="field"><span>Benutzername</span><input class="input" name="name" value="${esc(d.name)}" autocapitalize="none" maxlength="32"></label>
-                <label class="field"><span>E-Mail</span><input class="input" name="email" type="email" value="${esc(d.email)}" autocapitalize="none"></label>
-                <label class="row" style="padding:10px 4px"><input type="checkbox" name="changelog_mails" ${d.changelog_mails ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--accent)"><span class="rb"><span class="rt">Neuigkeiten per E-Mail</span><span class="rs">Wenn es neue Funktionen gibt</span></span></label>
-                <label class="row" style="padding:10px 4px"><input type="checkbox" name="newsletter" ${d.newsletter ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--accent)"><span class="rb"><span class="rt">Newsletter</span><span class="rs">Angebote und News, höchstens ein paar Mal im Jahr</span></span></label>
-                <div class="error-text" data-err></div><button class="btn" type="submit">Speichern</button></form>
-            ${d.discord ? `<div class="card tight" style="margin-top:14px"><div class="row"><span class="ri">${icon('message-square')}</span><span class="rb"><span class="rt">Discord verknüpft</span><span class="rs">${esc(d.discord)}</span></span></div></div>` : ''}
-            ${d.can_delete ? `<div class="card tight" style="margin-top:14px"><button class="row danger" data-del><span class="ri">${icon('circle-x')}</span><span class="rb"><span class="rt">Konto löschen</span><span class="rs">Geht erst, wenn alle Abos beendet sind</span></span></button></div>` : ''}`;
+        body.innerHTML = `<ion-card class="card" style="display:flex;gap:16px;align-items:center">${avatarHtml({ avatar: d.avatar, initials: (d.name || '?').slice(0, 2).toUpperCase() }, 72)}
+                <div style="flex:1"><ion-button class="btn ghost" data-pick style="margin:0 0 8px">${icon('plus')}Bild wählen</ion-button><input type="file" accept="image/png,image/jpeg,image/webp" hidden data-file>
+                ${d.avatar && !String(d.avatar).startsWith('http') ? `<ion-button class="btn ghost" style="margin:0;color:var(--err)" data-rmpic>Bild entfernen</ion-button>` : ''}</div></ion-card>
+            ${d.verified ? '' : `<ion-card class="card"><ion-item lines="none" class="row warn"><span class="ri">${icon('mail')}</span><span class="rb"><span class="rt" style="color:var(--text)">Bitte bestätige deine E-Mail-Adresse</span><span class="rs">Ohne Bestätigung kannst du nichts bestellen.</span></span></ion-item><ion-button class="btn ghost" data-verify>Link nochmal senden</ion-button></ion-card>`}
+            <form data-f novalidate class="card">
+                <div class="field"><span>Benutzername</span><ion-input class="input" name="name" value="${esc(d.name)}" autocapitalize="none" maxlength="32" fill="solid"></ion-input></div>
+                <div class="field"><span>E-Mail</span><ion-input class="input" name="email" type="email" value="${esc(d.email)}" autocapitalize="none" fill="solid"></ion-input></div>
+                <ion-item lines="none" class="row check"><span class="rb"><span class="rt">Neuigkeiten per E-Mail</span><span class="rs">Wenn es neue Funktionen gibt</span></span><ion-checkbox name="changelog_mails" slot="end" ${d.changelog_mails ? 'checked' : ''}></ion-checkbox></ion-item>
+                <ion-item lines="none" class="row check"><span class="rb"><span class="rt">Newsletter</span><span class="rs">Angebote und News, höchstens ein paar Mal im Jahr</span></span><ion-checkbox name="newsletter" slot="end" ${d.newsletter ? 'checked' : ''}></ion-checkbox></ion-item>
+                <div class="error-text" data-err></div><ion-button class="btn" type="submit" expand="block">Speichern</ion-button></form>
+            ${d.discord ? `<ion-list lines="none" class="card tight" style="margin-top:14px"><ion-item class="row"><span class="ri">${icon('message-square')}</span><span class="rb"><span class="rt">Discord verknüpft</span><span class="rs">${esc(d.discord)}</span></span></ion-item></ion-list>` : ''}
+            ${d.can_delete ? `<ion-list lines="none" class="card tight" style="margin-top:14px"><ion-item button class="row danger" data-del><span class="ri">${icon('circle-x')}</span><span class="rb"><span class="rt">Konto löschen</span><span class="rs">Geht erst, wenn alle Abos beendet sind</span></span></ion-item></ion-list>` : ''}`;
+        bindEnter($('[data-f]', body));
+        $('[data-pick]', body)?.addEventListener('click', () => $('[data-file]', body)?.click());
         $('[data-f]', body).addEventListener('submit', async (e) => {
             e.preventDefault();
-            const f = e.target, v = { name: f.name.value.trim(), email: f.email.value.trim(), changelog_mails: f.changelog_mails.checked, newsletter: f.newsletter.checked };
+            const f = e.target, v = { name: String(fv(f, 'name')).trim(), email: String(fv(f, 'email')).trim(), changelog_mails: fc(f, 'changelog_mails'), newsletter: fc(f, 'newsletter') };
             const err = $('[data-err]', f);
             err.textContent = '';
             const send = async (extra = {}) => api('/account', { method: 'PUT', body: { ...v, ...extra } });
@@ -1327,49 +1426,51 @@
     }
 
     async function addressScreen(el) {
-        el.innerHTML = backBtn('Konto') + `<h1 class="title" style="margin-top:6px">Rechnungsadresse</h1><p class="subtitle">Steht auf deinen Rechnungen.</p><div data-body></div>`;
+        el.innerHTML = backBtn('Konto') + page(`<h1 class="title" style="margin-top:6px">Rechnungsadresse</h1><p class="subtitle">Steht auf deinen Rechnungen.</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api('/account'); } catch (e) { return failed(body, e, refresh); }
         const b = d.billing;
-        const f = (n, l, extra = '') => `<label class="field"><span>${l}</span><input class="input" name="${n}" value="${esc(b[n] || '')}" ${extra}></label>`;
-        body.innerHTML = `<form novalidate>${f('billing_name', 'Name')}${f('billing_company', 'Firma (optional)')}${f('billing_street', 'Straße und Hausnummer')}
+        const f = (n, l, extra = '') => `<div class="field"><span>${l}</span><ion-input class="input" name="${n}" value="${esc(b[n] || '')}" fill="solid" ${extra}></ion-input></div>`;
+        body.innerHTML = `<form novalidate class="card">${f('billing_name', 'Name')}${f('billing_company', 'Firma (optional)')}${f('billing_street', 'Straße und Hausnummer')}
             <div class="split" style="margin:0">${f('billing_zip', 'PLZ', 'inputmode="numeric"')}${f('billing_city', 'Ort')}</div>
-            <label class="field"><span>Land</span><select class="input" name="billing_country">${Object.entries(d.countries).map(([k, v]) => `<option value="${k}" ${k === b.billing_country ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+            <div class="field"><span>Land</span><ion-select class="input-sel" name="billing_country" value="${esc(b.billing_country || '')}">${Object.entries(d.countries).map(([k, v]) => `<ion-select-option value="${k}">${esc(v)}</ion-select-option>`).join('')}</ion-select></div>
             ${f('vat_id', 'UID-Nummer (optional, z. B. ATU12345678)', 'autocapitalize="characters"')}
-            <div class="error-text" data-err></div><button class="btn" type="submit">Speichern</button></form>`;
-        $('form', body).addEventListener('submit', async (e) => {
+            <div class="error-text" data-err></div><ion-button class="btn" type="submit" expand="block">Speichern</ion-button></form>`;
+        const fm = $('form', body);
+        bindEnter(fm);
+        fm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const fm = e.target, v = {};
-            ['billing_name', 'billing_company', 'billing_street', 'billing_zip', 'billing_city', 'billing_country', 'vat_id'].forEach((k) => (v[k] = fm.elements[k].value.trim() || null));
+            const v = {};
+            ['billing_name', 'billing_company', 'billing_street', 'billing_zip', 'billing_city', 'billing_country', 'vat_id'].forEach((k) => (v[k] = String(fv(fm, k)).trim() || null));
             try { const r = await api('/account/billing', { method: 'PUT', body: v }); toast(r.message); pop(); } catch (ex) { $('[data-err]', fm).textContent = ex.message; }
         });
     }
 
     function showCodes(codes) {
         sheet(`<h3>Wiederherstellungscodes</h3><p>Damit kommst du rein, wenn dein Handy weg ist. Jeder Code geht einmal. Speicher sie sicher, sie werden nur jetzt angezeigt.</p>
-            <div class="card mono sel" style="columns:2;font-size:15px;line-height:1.9">${codes.map(esc).join('<br>')}</div><button class="btn" data-c>Alle kopieren</button>`, (sh) => {
+            <div class="card mono sel" style="columns:2;font-size:15px;line-height:1.9">${codes.map(esc).join('<br>')}</div><ion-button class="btn" data-c>Alle kopieren</ion-button>`, (sh) => {
             $('[data-c]', sh).addEventListener('click', () => copy(codes.join('\n')));
         });
     }
 
     async function securityScreen(el) {
-        el.innerHTML = backBtn('Konto') + `<h1 class="title" style="margin-top:6px">Sicherheit</h1><p class="subtitle">Anmeldung und Geräte</p><div data-body></div>`;
+        el.innerHTML = backBtn('Konto') + page(`<h1 class="title" style="margin-top:6px">Sicherheit</h1><p class="subtitle">Anmeldung und Geräte</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
         try { d = await api('/security'); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = `<div class="card tight">
+        body.innerHTML = `<ion-list lines="full" class="card tight">
                 ${navRow('data-pw', 'key-round', 'Passwort ändern', 'Gilt auch fürs Game-Panel')}
                 ${d.two_factor ? navRow('data-codes', 'file-text', 'Neue Wiederherstellungscodes', `${d.recovery_left} übrig`) + navRow('data-2off', 'shield', 'Zwei-Faktor ausschalten', '', 'danger')
                     : navRow('data-2on', 'shield-check', 'Zwei-Faktor einschalten', 'Mit einer Authenticator-App', 'link')}
                 ${navRow('data-others', 'log-out', 'Alle anderen Geräte abmelden', 'Browser und andere Handys')}
-            </div>
-            ${d.passkeys.length ? `<h2 class="section">Passkeys</h2><div class="card tight">${d.passkeys.map((p, i) => navRow(`data-pk="${i}"`, 'key-round', esc(p.name), `seit ${esc(p.created)}${p.last_used ? ' · zuletzt ' + esc(p.last_used) : ''}`)).join('')}</div>
+            </ion-list>
+            ${d.passkeys.length ? `<h2 class="section">Passkeys</h2><ion-list lines="full" class="card tight">${d.passkeys.map((p, i) => navRow(`data-pk="${i}"`, 'key-round', esc(p.name), `seit ${esc(p.created)}${p.last_used ? ' · zuletzt ' + esc(p.last_used) : ''}`)).join('')}</ion-list>
                 <p class="muted small" style="margin:0 4px 14px">Neue Passkeys legst du im Browser an.</p>` : ''}
-            <h2 class="section">Letzte Anmeldungen</h2><div class="card tight">${d.events.map((e) => `<div class="row ${e.ok ? '' : 'err'}"><span class="ri">${icon(e.ok ? 'circle-check' : 'circle-x')}</span>
-                <span class="rb"><span class="rt">${esc(e.device)}</span><span class="rs">${esc(e.date)} · ${esc(e.ip || '')}${e.ok ? '' : ' · fehlgeschlagen'}</span></span></div>`).join('') || '<div class="empty">Noch keine.</div>'}</div>`;
+            <h2 class="section">Letzte Anmeldungen</h2><ion-list lines="full" class="card tight">${d.events.map((e) => `<ion-item lines="full" class="row ${e.ok ? '' : 'err'}"><span class="ri">${icon(e.ok ? 'circle-check' : 'circle-x')}</span>
+                <span class="rb"><span class="rt">${esc(e.device)}</span><span class="rs">${esc(e.date)} · ${esc(e.ip || '')}${e.ok ? '' : ' · fehlgeschlagen'}</span></span></ion-item>`).join('') || '<div class="empty">Noch keine.</div>'}</ion-list>`;
         $('[data-pw]', body).addEventListener('click', () => ask({ title: 'Passwort ändern', text: 'Mindestens 10 Zeichen mit Buchstaben und Zahlen. Andere Geräte werden danach abgemeldet.',
             fields: [['current_password', 'Aktuelles Passwort', 'password'], ['password', 'Neues Passwort', 'password'], ['password_confirmation', 'Neues Passwort wiederholen', 'password']], button: 'Speichern',
             submit: (v) => api('/security/password', { method: 'PUT', body: v }) }));
@@ -1387,22 +1488,24 @@
             try { const q = qrcode(0, 'M'); q.addData(r.uri); q.make(); qr = q.createSvgTag({ cellSize: 5, margin: 3, scalable: true }); } catch {}
             sheet(`<h3>Mit der Authenticator-App verbinden</h3><p>Scanne den Code (z. B. mit Google Authenticator, Microsoft Authenticator oder 2FAS) oder gib den Schlüssel ein.</p>
                 ${qr && desktop ? `<div style="background:#fff;border-radius:16px;padding:10px;width:220px;margin:0 auto 14px">${qr}</div>` : ''}
-                ${!desktop ? `<button class="btn ghost" data-open style="margin-top:0">${icon('external-link')}In Authenticator-App öffnen</button>` : ''}
-                <button class="btn ghost" data-copy>${icon('copy')}Schlüssel kopieren</button><div class="mono sel center small" style="margin:8px 0 14px;color:var(--muted)">${esc(r.secret.replace(/(.{4})/g, '$1 '))}</div>
-                <form><label class="field"><span>6-stelliger Code aus der App</span><input class="input mono" name="code" inputmode="numeric" maxlength="8" autocomplete="one-time-code"></label><div class="error-text" data-err></div>
-                <button class="btn" type="submit">Einschalten</button></form>`, (sh, close) => {
+                ${!desktop ? `<ion-button class="btn ghost" data-open style="margin-top:0">${icon('external-link')}In Authenticator-App öffnen</ion-button>` : ''}
+                <ion-button class="btn ghost" data-copy>${icon('copy')}Schlüssel kopieren</ion-button><div class="mono sel center small" style="margin:8px 0 14px;color:var(--muted)">${esc(r.secret.replace(/(.{4})/g, '$1 '))}</div>
+                <form novalidate><div class="field"><span>6-stelliger Code aus der App</span><ion-input class="input mono" name="code" inputmode="numeric" maxlength="8" autocomplete="one-time-code" fill="solid"></ion-input></div><div class="error-text" data-err></div>
+                <ion-button class="btn" type="submit" expand="block">Einschalten</ion-button></form>`, (sh, close) => {
                 $('[data-open]', sh)?.addEventListener('click', () => { location.href = r.uri; });
                 $('[data-copy]', sh).addEventListener('click', () => copy(r.secret));
-                $('form', sh).addEventListener('submit', async (e) => {
+                const sf = $('form', sh);
+                bindEnter(sf);
+                sf.addEventListener('submit', async (e) => {
                     e.preventDefault();
-                    try { const x = await api('/security/two-factor/confirm', { method: 'POST', body: { code: e.target.code.value } }); close(); toast(x.message); showCodes(x.recovery_codes); refresh(); }
+                    try { const x = await api('/security/two-factor/confirm', { method: 'POST', body: { code: fv(sf, 'code') } }); close(); toast(x.message); showCodes(x.recovery_codes); refresh(); }
                     catch (ex) { $('[data-err]', sh).textContent = ex.message; }
                 });
             });
         });
         $$('[data-pk]', body).forEach((b) => b.addEventListener('click', () => {
             const p = d.passkeys[b.dataset.pk];
-            sheet(`<h3>${esc(p.name)}</h3><p>Passkey seit ${esc(p.created)}</p><button class="btn ghost" data-rn>Umbenennen</button><button class="btn danger" data-rm>Entfernen</button>`, (sh, close) => {
+            sheet(`<h3>${esc(p.name)}</h3><p>Passkey seit ${esc(p.created)}</p><ion-button class="btn ghost" data-rn>Umbenennen</ion-button><ion-button class="btn danger" data-rm>Entfernen</ion-button>`, (sh, close) => {
                 $('[data-rn]', sh).addEventListener('click', () => { close(); ask({ title: 'Passkey umbenennen', fields: [['name', 'Name', 'text', p.name]], button: 'Speichern',
                     submit: (v) => api(`/security/passkeys/${p.id}`, { method: 'PATCH', body: v }) }).then((r) => r && refresh()); });
                 $('[data-rm]', sh).addEventListener('click', () => { close(); ask({ title: 'Passkey entfernen?', danger: true, fields: [['current_password', 'Passwort', 'password']], button: 'Entfernen',
@@ -1412,16 +1515,16 @@
     }
 
     async function tokensScreen(el) {
-        el.innerHTML = backBtn('Konto') + `<h1 class="title" style="margin-top:6px">API & Geräte</h1><p class="subtitle">Apps und Skripte mit Zugriff auf dein Konto</p><div data-body></div>`;
+        el.innerHTML = backBtn('Konto') + page(`<h1 class="title" style="margin-top:6px">API & Geräte</h1><p class="subtitle">Apps und Skripte mit Zugriff auf dein Konto</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api('/tokens'); } catch (e) { return failed(body, e, refresh); }
         const abil = { read: 'lesen', power: 'starten/stoppen', backups: 'Backups', app: 'App' };
-        body.innerHTML = `<button class="btn" data-new style="margin:0 0 14px">${icon('plus')}API-Token erstellen</button>`
-            + (d.tokens.length ? `<div class="card tight">${d.tokens.map((t, i) => `<button class="row" data-t="${i}"><span class="ri">${icon(t.app ? 'server' : 'code')}</span>
+        body.innerHTML = `<ion-button class="btn" data-new style="margin:0 0 14px">${icon('plus')}API-Token erstellen</ion-button>`
+            + (d.tokens.length ? `<ion-list lines="full" class="card tight">${d.tokens.map((t, i) => `<ion-item button class="row" data-t="${i}"><span class="ri">${icon(t.app ? 'server' : 'code')}</span>
                 <span class="rb"><span class="rt">${esc(t.name)}${t.current ? ' · dieses Gerät' : ''}</span><span class="rs">…${esc(t.hint)} · ${esc((t.abilities || []).map((a) => abil[a] || a).join(', '))}</span>
-                <span class="rs">${t.last_used ? 'zuletzt ' + esc(t.last_used) : 'noch nie benutzt'}${t.expires ? ' · läuft ab ' + esc(t.expires) : ''}</span></span>${t.current ? '' : `<span class="chev">${icon('circle-x')}</span>`}</button>`).join('')}</div>`
+                <span class="rs">${t.last_used ? 'zuletzt ' + esc(t.last_used) : 'noch nie benutzt'}${t.expires ? ' · läuft ab ' + esc(t.expires) : ''}</span></span>${t.current ? '' : `<span class="chev">${icon('circle-x')}</span>`}</ion-item>`).join('')}</ion-list>`
             : `<div class="empty">${icon('code')}<div>Keine Zugänge.</div></div>`)
             + `<p class="muted small" style="margin:0 4px">Mit API-Tokens steuerst du deine Server aus eigenen Skripten: <span class="mono">${esc(WEB)}/api/v1</span></p>`;
         $('[data-new]', body).addEventListener('click', () => ask({ title: 'API-Token erstellen',
@@ -1430,7 +1533,7 @@
             submit: (v) => api('/tokens', { method: 'POST', body: v }) }).then((r) => {
             if (!r) return;
             refresh();
-            sheet(`<h3>Dein neuer Token</h3><p>Kopier ihn jetzt, er wird nicht noch einmal angezeigt.</p><div class="card mono sel" style="overflow-wrap:anywhere;font-size:14px">${esc(r.token)}</div><button class="btn" data-c>${icon('copy')}Kopieren</button>`,
+            sheet(`<h3>Dein neuer Token</h3><p>Kopier ihn jetzt, er wird nicht noch einmal angezeigt.</p><div class="card mono sel" style="overflow-wrap:anywhere;font-size:14px">${esc(r.token)}</div><ion-button class="btn" data-c>${icon('copy')}Kopieren</ion-button>`,
                 (sh) => $('[data-c]', sh).addEventListener('click', () => copy(r.token)));
         }));
         $$('[data-t]', body).forEach((b) => b.addEventListener('click', () => {
@@ -1442,38 +1545,39 @@
     }
 
     async function helpScreen(el, q = '') {
-        el.innerHTML = backBtn() + `<h1 class="title" style="margin-top:6px">Hilfe-Center</h1><p class="subtitle">Anleitungen und häufige Fragen</p>
-            <form class="composer" data-s style="margin-bottom:14px"><input class="input" name="q" placeholder="Wobei brauchst du Hilfe?" value="${esc(q)}"><button class="round" type="submit" aria-label="Suchen">${icon('chevron-right')}</button></form><div data-body></div>`;
-        $('[data-s]', el).addEventListener('submit', (e) => { e.preventDefault(); const top = stack[stack.length - 1]; top.args = [e.target.q.value.trim()]; refresh(); });
+        el.innerHTML = backBtn() + page(`<h1 class="title" style="margin-top:6px">Hilfe-Center</h1><p class="subtitle">Anleitungen und häufige Fragen</p>
+            <form class="composer" data-s style="margin-bottom:14px"><ion-input class="input" name="q" placeholder="Wobei brauchst du Hilfe?" value="${esc(q)}" fill="solid" enterkeyhint="search"></ion-input><ion-button class="round" type="submit" aria-label="Suchen">${icon('chevron-right')}</ion-button></form><div data-body></div>`);
+        bindEnter($('[data-s]', el));
+        $('[data-s]', el).addEventListener('submit', (e) => { e.preventDefault(); const top = stack[stack.length - 1]; top.args = [String(fv(e.target, 'q')).trim()]; refresh(); });
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api('/help' + (q ? '?q=' + encodeURIComponent(q) : '')); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = d.groups.length ? d.groups.map((g) => `<h2 class="section">${esc(g.category)}</h2><div class="card tight">${g.articles.map((a) => navRow(`data-a="${a.id}"`, 'file-text', esc(a.title), esc(a.excerpt || ''))).join('')}</div>`).join('')
-            : `<div class="empty">${icon('file-text')}<div>Nichts gefunden. Schreib uns einfach ein Ticket.</div><button class="btn ghost" data-ticket>Ticket erstellen</button></div>`;
+        body.innerHTML = d.groups.length ? d.groups.map((g) => `<h2 class="section">${esc(g.category)}</h2><ion-list lines="full" class="card tight">${g.articles.map((a) => navRow(`data-a="${a.id}"`, 'file-text', esc(a.title), esc(a.excerpt || ''))).join('')}</ion-list>`).join('')
+            : `<div class="empty">${icon('file-text')}<div>Nichts gefunden. Schreib uns einfach ein Ticket.</div><ion-button class="btn ghost" data-ticket>Ticket erstellen</ion-button></div>`;
         $$('[data-a]', body).forEach((b) => b.addEventListener('click', () => push(articleScreen, Number(b.dataset.a))));
         $('[data-ticket]', body)?.addEventListener('click', () => push(newTicketScreen, null));
     }
 
     async function articleScreen(el, id) {
-        el.innerHTML = backBtn('Hilfe') + '<div data-body></div>';
+        el.innerHTML = backBtn('Hilfe') + page('<div data-body></div>');
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api('/help/' + id); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = `<h1 class="title" style="margin-top:6px;font-size:28px">${esc(d.title)}</h1>${d.excerpt ? `<p class="subtitle">${esc(d.excerpt)}</p>` : ''}<div class="card prose sel">${d.html}</div>
-            <p class="muted center">Noch Fragen?</p><button class="btn ghost" data-ticket>Ticket erstellen</button>`;
+        body.innerHTML = `<h1 class="title" style="margin-top:6px;font-size:28px">${esc(d.title)}</h1>${d.excerpt ? `<p class="subtitle">${esc(d.excerpt)}</p>` : ''}<ion-card class="card prose sel">${d.html}</ion-card>
+            <p class="muted center">Noch Fragen?</p><ion-button class="btn ghost" data-ticket>Ticket erstellen</ion-button>`;
         $$('.prose a', body).forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openLink(a.href); }));
         $('[data-ticket]', body).addEventListener('click', () => push(newTicketScreen, null));
     }
 
     async function changelogScreen(el) {
-        el.innerHTML = backBtn() + `<h1 class="title" style="margin-top:6px">Neuigkeiten</h1><p class="subtitle">Was sich bei Your Hoster geändert hat</p><div data-body></div>`;
+        el.innerHTML = backBtn() + page(`<h1 class="title" style="margin-top:6px">Neuigkeiten</h1><p class="subtitle">Was sich bei Your Hoster geändert hat</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api('/changelog'); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = d.entries.map((e) => `<div class="card"><div class="muted small">${e.version ? 'Version ' + esc(e.version) + ' · ' : ''}${esc(e.date)}</div><div class="mid" style="margin:4px 0 8px">${esc(e.title)}</div><div class="prose sel">${e.html}</div></div>`).join('')
+        body.innerHTML = d.entries.map((e) => `<ion-card class="card"><div class="muted small">${e.version ? 'Version ' + esc(e.version) + ' · ' : ''}${esc(e.date)}</div><div class="mid" style="margin:4px 0 8px">${esc(e.title)}</div><div class="prose sel">${e.html}</div></ion-card>`).join('')
             || `<div class="empty">${icon('newspaper')}<div>Noch keine Einträge.</div></div>`;
         $$('.prose a', body).forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openExternal(a.href); }));
     }
@@ -1483,23 +1587,23 @@
         p.disk ? `${Math.round(p.disk / 1024)} GB Speicher` : null, `${p.backups} Backups`, `${p.databases} Datenbanken`].filter(Boolean);
 
     async function shopScreen(el) {
-        el.innerHTML = backBtn() + `<h1 class="title" style="margin-top:6px">Server bestellen</h1><p class="subtitle">Monatlich, jederzeit kündbar. Mit PayPal oder Guthaben.</p><div data-body></div>`;
+        el.innerHTML = backBtn() + page(`<h1 class="title" style="margin-top:6px">Server bestellen</h1><p class="subtitle">Monatlich, jederzeit kündbar. Mit PayPal oder Guthaben.</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
         try { d = await api('/shop'); } catch (e) { return failed(body, e, refresh); }
-        const block = d.blockers.length ? `<div class="card"><div class="row warn" style="padding:0 0 10px"><span class="ri">${icon('alert-triangle')}</span><span class="rb"><span class="rt" style="color:var(--text)">Vor der ersten Bestellung</span>
-            <span class="rs" style="white-space:normal">${d.blockers.includes('verify') ? 'Bestätige deine E-Mail-Adresse. ' : ''}${d.blockers.includes('billing') ? 'Trag deine Rechnungsadresse ein.' : ''}</span></span></div>
-            ${d.blockers.includes('billing') ? `<button class="btn ghost" data-addr>Rechnungsadresse eintragen</button>` : ''}${d.blockers.includes('verify') ? `<button class="btn ghost" data-verify>Bestätigungslink senden</button>` : ''}</div>` : '';
-        const testCard = d.test && !d.blockers.length ? `<div class="card" style="box-shadow:inset 0 0 0 2px var(--ok)"><div class="mid">Erst testen: ${d.test.hours} Stunden gratis</div>
-            <div class="muted" style="margin:6px 0 12px">Ein ${esc(d.test.name)}-Server ohne Bezahlung. Danach mit Guthaben behalten oder einfach auslaufen lassen.</div><button class="btn" data-test>${icon('rocket')}Testserver starten</button></div>` : '';
-        body.innerHTML = block + testCard + (d.plans.length ? d.plans.map((p) => `<div class="card" ${p.featured ? 'style="box-shadow:inset 0 0 0 2px var(--accent)"' : ''}>
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="mid">${esc(p.name)}</div>${p.description ? `<div class="muted">${esc(p.description)}</div>` : ''}</div>${p.featured ? '<span class="pill info">Beliebt</span>' : ''}</div>
+        const block = d.blockers.length ? `<ion-card class="card"><ion-item lines="none" class="row warn"><span class="ri">${icon('alert-triangle')}</span><span class="rb"><span class="rt" style="color:var(--text)">Vor der ersten Bestellung</span>
+            <span class="rs" style="white-space:normal">${d.blockers.includes('verify') ? 'Bestätige deine E-Mail-Adresse. ' : ''}${d.blockers.includes('billing') ? 'Trag deine Rechnungsadresse ein.' : ''}</span></span></ion-item>
+            ${d.blockers.includes('billing') ? `<ion-button class="btn ghost" data-addr>Rechnungsadresse eintragen</ion-button>` : ''}${d.blockers.includes('verify') ? `<ion-button class="btn ghost" data-verify>Bestätigungslink senden</ion-button>` : ''}</ion-card>` : '';
+        const testCard = d.test && !d.blockers.length ? `<ion-card class="card" style="box-shadow:inset 0 0 0 2px var(--ok)"><div class="mid">Erst testen: ${d.test.hours} Stunden gratis</div>
+            <div class="muted" style="margin:6px 0 12px">Ein ${esc(d.test.name)}-Server ohne Bezahlung. Danach mit Guthaben behalten oder einfach auslaufen lassen.</div><ion-button class="btn" data-test>${icon('rocket')}Testserver starten</ion-button></ion-card>` : '';
+        body.innerHTML = block + testCard + (d.plans.length ? d.plans.map((p) => `<ion-card class="card" ${p.featured ? 'style="box-shadow:inset 0 0 0 2px var(--accent)"' : ''}>
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="mid">${esc(p.name)}</div>${p.description ? `<div class="muted">${esc(p.description)}</div>` : ''}</div>${p.featured ? '<ion-badge color="primary">Beliebt</ion-badge>' : ''}</div>
                 <div style="margin:12px 0 6px"><span class="big" style="font-size:34px">${esc(p.price)}</span>${p.free ? '' : '<span class="muted"> / Monat</span>'}</div>
-                ${p.offer ? `<div class="pill ok" style="margin-bottom:8px">${esc(p.offer)}${p.first ? ' · erster Monat ' + esc(p.first) : ''}</div>` : ''}
+                ${p.offer ? `<ion-badge color="success" style="margin-bottom:8px">${esc(p.offer)}${p.first ? ' · erster Monat ' + esc(p.first) : ''}</ion-badge>` : ''}
                 <div class="muted" style="line-height:1.8">${specs(p).map(esc).join(' · ')}</div>
                 ${p.yearly ? `<div class="muted small" style="margin-top:6px">oder ${esc(p.yearly)} im Jahr mit Guthaben (−${d.yearly_discount} %)</div>` : ''}
-                <button class="btn" data-p="${p.id}" ${d.blockers.length || (p.free && d.free_left < 1) || (!p.free && !p.paypal && !p.credit) ? 'disabled' : ''}>${p.free && d.free_left < 1 ? 'Gratis-Server schon vergeben' : 'Auswählen'}</button></div>`).join('')
+                <ion-button class="btn" data-p="${p.id}" ${d.blockers.length || (p.free && d.free_left < 1) || (!p.free && !p.paypal && !p.credit) ? 'disabled' : ''}>${p.free && d.free_left < 1 ? 'Gratis-Server schon vergeben' : 'Auswählen'}</ion-button></ion-card>`).join('')
             : `<div class="empty">${icon('rocket')}<div>Gerade gibt es keine Pakete. Schau später nochmal vorbei.</div></div>`);
         $$('[data-p]', body).forEach((b) => b.addEventListener('click', () => push(planScreen, Number(b.dataset.p))));
         $('[data-test]', body)?.addEventListener('click', () => push(planScreen, d.test.plan, true));
@@ -1508,7 +1612,7 @@
     }
 
     async function planScreen(el, planId, test = false) {
-        el.innerHTML = backBtn('Pakete') + '<div data-body></div>';
+        el.innerHTML = backBtn('Pakete') + page('<div data-body></div>');
         const body = $('[data-body]', el);
         loading(body, 3);
         let d, shop;
@@ -1519,44 +1623,47 @@
             return;
         }
         body.innerHTML = `<h1 class="title" style="margin-top:6px">${esc(p.name)}</h1><p class="subtitle">${esc(p.price)}${p.free ? '' : ' pro Monat'} · ${specs(p).slice(0, 3).map(esc).join(' · ')}</p>
-            <form novalidate data-f>
-            <label class="field"><span>Name deines Servers</span><input class="input" name="server_name" maxlength="60" placeholder="z. B. Survival mit Freunden"></label>
-            <label class="field"><span>Spiel</span><select class="input" name="egg_id">${d.games.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select></label>
+            <form novalidate data-f class="card">
+            <div class="field"><span>Name deines Servers</span><ion-input class="input" name="server_name" maxlength="60" placeholder="z. B. Survival mit Freunden" fill="solid"></ion-input></div>
+            <div class="field"><span>Spiel</span><ion-select class="input-sel" name="egg_id" value="${esc(String(d.games[0]?.id ?? ''))}">${d.games.map((g) => `<ion-select-option value="${g.id}">${esc(g.name)}</ion-select-option>`).join('')}</ion-select></div>
             <div data-vars></div>
-            ${d.locations.length > 1 ? `<label class="field"><span>Standort</span><select class="input" name="node_id">${d.locations.map((l) => `<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select></label>` : `<input type="hidden" name="node_id" value="${d.locations[0].id}">`}
-            ${!p.free && !test && p.credit ? `<label class="field"><span>Bezahlen mit · dein Guthaben: ${esc(shop.balance)}</span><select class="input" name="pay">
-                ${p.paypal ? '<option value="paypal">PayPal, monatlich</option>' : ''}<option value="credit_month">Guthaben, monatlich (${esc(p.price)})</option>${p.yearly ? `<option value="credit_year">Guthaben, jährlich (${esc(p.yearly)}, −${shop.yearly_discount} %)</option>` : ''}</select></label>` : ''}
-            ${p.free || test ? '' : `<label class="field" data-coupon-f><span>Gutscheincode (optional)</span><div class="composer"><input class="input" name="coupon" autocapitalize="characters" autocomplete="off"><button type="button" class="round" data-check aria-label="Prüfen">${icon('check')}</button></div></label><div class="muted small" data-cmsg style="margin:-4px 4px 12px"></div>`}
-            <div class="card"><div class="card-label">Erster Monat</div><div class="mid" data-first>${esc(p.first || p.price)}</div><div class="muted small" data-monthly>${p.free ? 'Kostenlos' : 'danach ' + esc(p.price) + ' pro Monat'}</div></div>
-            ${shop.terms ? `<label class="row" style="padding:10px 4px"><input type="checkbox" name="terms" style="width:22px;height:22px;accent-color:var(--accent)"><span class="rb"><span class="rt" style="font-size:15px">Ich akzeptiere die <a href="#" data-terms>AGB</a></span></span></label>` : ''}
+            ${d.locations.length > 1 ? `<div class="field"><span>Standort</span><ion-select class="input-sel" name="node_id" value="${esc(String(d.locations[0].id))}">${d.locations.map((l) => `<ion-select-option value="${l.id}">${esc(l.name)}</ion-select-option>`).join('')}</ion-select></div>` : `<input type="hidden" name="node_id" value="${d.locations[0].id}">`}
+            ${!p.free && !test && p.credit ? `<div class="field"><span>Bezahlen mit · dein Guthaben: ${esc(shop.balance)}</span><ion-select class="input-sel" name="pay">
+                ${p.paypal ? '<ion-select-option value="paypal">PayPal, monatlich</ion-select-option>' : ''}<ion-select-option value="credit_month">Guthaben, monatlich (${esc(p.price)})</ion-select-option>${p.yearly ? `<ion-select-option value="credit_year">Guthaben, jährlich (${esc(p.yearly)}, −${shop.yearly_discount} %)</ion-select-option>` : ''}</ion-select></div>` : ''}
+            ${p.free || test ? '' : `<div class="field" data-coupon-f><span>Gutscheincode (optional)</span><div class="composer"><ion-input class="input" name="coupon" autocapitalize="characters" autocomplete="off" fill="solid"></ion-input><ion-button class="round" type="button" data-check aria-label="Prüfen">${icon('check')}</ion-button></div></div><div class="muted small" data-cmsg style="margin:-4px 4px 12px"></div>`}
+            <ion-card class="card" style="margin-top:4px"><div class="card-label">Erster Monat</div><div class="mid" data-first>${esc(p.first || p.price)}</div><div class="muted small" data-monthly>${p.free ? 'Kostenlos' : 'danach ' + esc(p.price) + ' pro Monat'}</div></ion-card>
+            ${shop.terms ? `<ion-item lines="none" class="row check"><span class="rb"><span class="rt" style="font-size:15px">Ich akzeptiere die <a href="#" data-terms>AGB</a></span></span><ion-checkbox name="terms" slot="end"></ion-checkbox></ion-item>` : ''}
             <div class="error-text" data-err></div>
-            <button class="btn" type="submit" data-go-btn>${test ? 'Testserver starten' : p.free ? 'Gratis-Server erstellen' : 'Weiter zu PayPal'}</button></form>`;
+            <ion-button class="btn" type="submit" expand="block" data-go-btn>${test ? 'Testserver starten' : p.free ? 'Gratis-Server erstellen' : 'Weiter zu PayPal'}</ion-button></form>`;
         if (test) { $('[data-first]', body).textContent = 'Gratis'; $('[data-monthly]', body).textContent = 'Endet nach der Testzeit von selbst'; }
         const f = $('[data-f]', body);
+        bindEnter(f);
+        const eggSel = fel(f, 'egg_id');
         const renderVars = () => {
-            const g = d.games.find((x) => String(x.id) === f.egg_id.value);
+            const g = d.games.find((x) => String(x.id) === String(fv(f, 'egg_id')));
             $('[data-vars]', f).innerHTML = (g?.variables || []).map((v) => {
                 const m = (v.rules || []).join('|').match(/in:([^|]+)/);
-                const input = m ? `<select class="input" name="env.${esc(v.env)}">${m[1].split(',').map((o) => `<option ${o === v.default ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
-                    : `<input class="input" name="env.${esc(v.env)}" value="${esc(v.default)}">`;
-                return `<label class="field"><span>${esc(v.name)}${v.description ? ` <span class="small">· ${esc(v.description)}</span>` : ''}</span>${input}</label>`;
+                const input = m ? `<ion-select class="input-sel" name="env.${esc(v.env)}" value="${esc(v.default)}">${m[1].split(',').map((o) => `<ion-select-option value="${esc(o)}">${esc(o)}</ion-select-option>`).join('')}</ion-select>`
+                    : `<ion-input class="input" name="env.${esc(v.env)}" value="${esc(v.default)}" fill="solid"></ion-input>`;
+                return `<div class="field"><span>${esc(v.name)}${v.description ? ` <span class="small">· ${esc(v.description)}</span>` : ''}</span>${input}</div>`;
             }).join('');
         };
         renderVars();
-        f.egg_id.addEventListener('change', renderVars);
+        eggSel?.addEventListener('ionChange', renderVars);
+        const payEl = fel(f, 'pay');
         const syncPay = () => {
-            if (!f.pay) return;
-            const credit = f.pay.value !== 'paypal';
+            if (!payEl) return;
+            const credit = payEl.value !== 'paypal';
             $('[data-go-btn]', f).textContent = credit ? 'Mit Guthaben zahlen' : 'Weiter zu PayPal';
             const cf = $('[data-coupon-f]', f); if (cf) cf.hidden = credit;
-            $('[data-first]', f).textContent = f.pay.value === 'credit_year' ? p.yearly : (p.first && !credit ? p.first : p.price);
-            $('[data-monthly]', f).textContent = f.pay.value === 'credit_year' ? 'für 12 Monate, danach automatisch aus dem Guthaben' : credit ? 'pro Monat, automatisch aus dem Guthaben' : 'danach ' + p.price + ' pro Monat';
+            $('[data-first]', f).textContent = payEl.value === 'credit_year' ? p.yearly : (p.first && !credit ? p.first : p.price);
+            $('[data-monthly]', f).textContent = payEl.value === 'credit_year' ? 'für 12 Monate, danach automatisch aus dem Guthaben' : credit ? 'pro Monat, automatisch aus dem Guthaben' : 'danach ' + p.price + ' pro Monat';
         };
-        f.pay?.addEventListener('change', syncPay);
+        payEl?.addEventListener('ionChange', syncPay);
         syncPay();
         $('[data-terms]', f)?.addEventListener('click', (e) => { e.preventDefault(); openExternal(shop.terms); });
         $('[data-check]', f)?.addEventListener('click', async () => {
-            const code = f.coupon.value.trim();
+            const code = String(fv(f, 'coupon')).trim();
             if (!code) return;
             try {
                 const r = await api(`/shop/${planId}/coupon?code=${encodeURIComponent(code)}`);
@@ -1567,11 +1674,11 @@
         });
         f.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const v = { server_name: f.server_name.value.trim(), egg_id: Number(f.egg_id.value), node_id: Number(f.node_id.value) || null, coupon: f.pay && f.pay.value !== 'paypal' ? null : (f.coupon?.value.trim() || null), terms: f.terms ? f.terms.checked : true, env: {} };
-            if (f.pay) v.pay = f.pay.value;
+            const v = { server_name: String(fv(f, 'server_name')).trim(), egg_id: Number(fv(f, 'egg_id')), node_id: Number(fv(f, 'node_id')) || null, coupon: payEl && payEl.value !== 'paypal' ? null : (String(fv(f, 'coupon')).trim() || null), terms: fc(f, 'terms') || !fel(f, 'terms'), env: {} };
+            if (payEl) v.pay = payEl.value;
             if (test) v.test = 1;
             $$('[name^="env."]', f).forEach((i) => (v.env[i.name.slice(4)] = i.value));
-            const btn = $('button[type=submit]', f);
+            const btn = f.querySelector('[type=submit]');
             btn.disabled = true;
             $('[data-err]', f).textContent = '';
             try {
@@ -1580,7 +1687,7 @@
                     await openExternal(r.url);
                     stack.splice(0).forEach((x) => x.el.remove());
                     await showTab('billing');
-                    sheet(`<h3>Bezahlung bei PayPal</h3><p>Schließ die Zahlung im Browser ab. Danach wird dein Server automatisch eingerichtet, das dauert etwa eine Minute.</p><button class="btn" data-ok>Fertig, Status prüfen</button><button class="btn ghost" data-again>PayPal nochmal öffnen</button>`, (sh, close) => {
+                    sheet(`<h3>Bezahlung bei PayPal</h3><p>Schließ die Zahlung im Browser ab. Danach wird dein Server automatisch eingerichtet, das dauert etwa eine Minute.</p><ion-button class="btn" data-ok>Fertig, Status prüfen</ion-button><ion-button class="btn ghost" data-again>PayPal nochmal öffnen</ion-button>`, (sh, close) => {
                         $('[data-ok]', sh).addEventListener('click', () => { close(); showTab('services'); });
                         $('[data-again]', sh).addEventListener('click', () => openExternal(r.url));
                     });
@@ -1594,19 +1701,19 @@
     }
 
     async function changePlanScreen(el, subId) {
-        el.innerHTML = backBtn('Finanzen') + `<h1 class="title" style="margin-top:6px">Paket wechseln</h1><p class="subtitle">&nbsp;</p><div data-body></div>`;
+        el.innerHTML = backBtn('Finanzen') + page(`<h1 class="title" style="margin-top:6px">Paket wechseln</h1><p class="subtitle">&nbsp;</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 2);
         let d;
         try { d = await api(`/billing/${subId}/change`); } catch (e) { return failed(body, e, refresh); }
         $('.subtitle', el).textContent = 'Aktuell: ' + (d.current || '');
-        body.innerHTML = d.plans.length ? d.plans.map((p) => `<div class="card"><div class="mid">${esc(p.name)}</div><div style="margin:6px 0"><b>${esc(p.price)}</b>${p.free ? '' : ' / Monat'}</div>
-            <div class="muted">${specs(p).map(esc).join(' · ')}</div><button class="btn" data-p="${p.id}">Wechseln</button></div>`).join('')
+        body.innerHTML = d.plans.length ? d.plans.map((p) => `<ion-card class="card"><div class="mid">${esc(p.name)}</div><div style="margin:6px 0"><b>${esc(p.price)}</b>${p.free ? '' : ' / Monat'}</div>
+            <div class="muted">${specs(p).map(esc).join(' · ')}</div><ion-button class="btn" data-p="${p.id}">Wechseln</ion-button></ion-card>`).join('')
             : `<div class="empty">${icon('layers')}<div>Für dieses Spiel gibt es gerade kein anderes Paket.</div></div>`;
         $$('[data-p]', body).forEach((b) => b.addEventListener('click', () => {
             const p = d.plans.find((x) => String(x.id) === b.dataset.p);
             ask({ title: `Zu „${p.name}“ wechseln?`, text: p.free ? 'Die neuen Werte gelten sofort.' : 'PayPal fragt dich nach der Bestätigung des neuen Betrags. Die neuen Werte gelten, sobald PayPal bestätigt.', button: 'Wechseln',
-                submit: (v) => api(`/billing/${subId}/change`, { method: 'POST', body: { plan_id: p.id } }) }).then(async (r) => {
+                submit: () => api(`/billing/${subId}/change`, { method: 'POST', body: { plan_id: p.id } }) }).then(async (r) => {
                 if (!r) return;
                 if (r.url) { await openExternal(r.url); toast('Bestätige den Wechsel bei PayPal.'); }
                 pop();
@@ -1616,14 +1723,14 @@
 
 
     async function notificationsScreen(el) {
-        el.innerHTML = backBtn() + `<h1 class="title" style="margin-top:6px">Mitteilungen</h1><p class="subtitle">&nbsp;</p><div data-body></div>`;
+        el.innerHTML = backBtn() + page(`<h1 class="title" style="margin-top:6px">Mitteilungen</h1><p class="subtitle">&nbsp;</p><div data-body></div>`);
         const body = $('[data-body]', el);
         loading(body, 3);
         let d;
         try { d = await api('/notifications'); } catch (e) { return failed(body, e, refresh); }
-        body.innerHTML = d.notifications.length ? `<div class="card tight">${d.notifications.map((n, i) => `<button class="row" data-n="${i}">
+        body.innerHTML = d.notifications.length ? `<ion-list lines="full" class="card tight">${d.notifications.map((n, i) => `<ion-item button class="row" data-n="${i}">
             <span class="ri" style="${n.read ? 'color:var(--muted)' : ''}">${icon(window.ICONS[n.icon] ? n.icon : 'bell')}</span>
-            <span class="rb"><span class="rt" style="${n.read ? '' : 'font-weight:600'}">${esc(n.title)}</span><span class="rs">${esc(n.body)}</span><span class="rs">${esc(n.date)}</span></span></button>`).join('')}</div>`
+            <span class="rb"><span class="rt" style="${n.read ? '' : 'font-weight:600'}">${esc(n.title)}</span><span class="rs">${esc(n.body)}</span><span class="rs">${esc(n.date)}</span></span></ion-item>`).join('')}</ion-list>`
             : `<div class="empty">${icon('bell')}<div>Keine Mitteilungen.</div></div>`;
         $$('[data-n]', body).forEach((b) => b.addEventListener('click', () => openLink(d.notifications[b.dataset.n].url)));
         if (d.notifications.some((n) => !n.read)) api('/notifications/read', { method: 'POST', body: {} }).catch(() => {});
@@ -1713,10 +1820,12 @@
 
     /* ---------- start ---------- */
     async function start() {
+        await ionReady();
         try { P.SystemBars?.setStyle({ style: 'DARK' }); } catch {}
         try {
             P.App?.addListener('backButton', () => {
-                if ($('.sheet')) { $('.sheet-bg')?.click(); return; }
+                const ov = document.querySelector('ion-modal, ion-alert, ion-toast');
+                if (ov) { try { ov.isOpen = false; ov.dismiss?.(); } catch {} return; }
                 if (pop()) return;
                 if (tab !== 'overview' && token) return showTab('overview');
                 P.App.minimizeApp ? P.App.minimizeApp() : P.App.exitApp();
