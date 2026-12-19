@@ -240,8 +240,8 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
           Expanded(
             child: AdaptiveButton.child(
               onPressed: _powerBusy ? null : () => _power('restart'),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.refresh, size: 18), const SizedBox(width: 6), const Text('Neustart')]),
               style: AdaptiveButtonStyle.tinted,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.refresh, size: 18), const SizedBox(width: 6), const Text('Neustart')]),
             ),
           ),
           const SizedBox(width: 8),

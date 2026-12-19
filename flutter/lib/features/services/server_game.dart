@@ -130,11 +130,11 @@ class _PlayersScreenState extends ConsumerState<PlayersScreen> {
                         trailing: (can && action != null)
                             ? AdaptiveButton.child(
               onPressed: () => _act(action, '$n'),
-              child: Text(label),
               style: AdaptiveButtonStyle.tinted,
               minSize: const Size(0, 34),
               padding: const EdgeInsets.symmetric(
                                       horizontal: 12),
+              child: Text(label),
             )
                             : null,
                       ),
