@@ -1,0 +1,48 @@
+# Flutter CI – analyze + test auf echten Flutter-Runnern.
+# (Lokal in dieser Sandbox nicht möglich: SDK-Download über storage.googleapis.com
+#  ist hier nicht erreichbar – daher die Prüfung über GitHub Actions.)
+name: Flutter CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: flutter-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-test:
+    name: analyze & test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter-Version
+        run: flutter --version
+
+      - name: Plattform-Ordner erzeugen (falls vorhanden überspringen)
+        run: |
+          if [ ! -d android ] || [ ! -d ios ]; then
+            flutter create --org at.yourhoster --project-name yourhoster_app /tmp/yh_scaffold
+            [ -d android ] || cp -r /tmp/yh_scaffold/android .
+            [ -d ios ] || cp -r /tmp/yh_scaffold/ios .
+          fi
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test --reporter expanded

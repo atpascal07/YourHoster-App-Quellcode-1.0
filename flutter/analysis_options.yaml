@@ -1,0 +1,6 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Temporär tolerant, bis alle Features migriert sind (Phase 4–6).
+    avoid_print: ignore
