@@ -41,7 +41,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
     tokenStore: tokenStore,
     baseUrl: baseUrl,
     onUnauthorized: () async {
-      ref.read(authProvider.notifier).sessionExpired();
+      await ref.read(authProvider.notifier).sessionExpired();
     },
   );
 });

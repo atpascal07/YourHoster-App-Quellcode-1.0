@@ -119,7 +119,7 @@ void main() {
     await store.write('t');
     final auth = container.read(authProvider.notifier);
     await auth.restore();
-    auth.sessionExpired();
+    await auth.sessionExpired();
     final s = container.read(authProvider);
     expect(s.status, AuthStatus.unauthenticated);
     expect(s.error, 'Bitte melde dich neu an.');

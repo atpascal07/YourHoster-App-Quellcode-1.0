@@ -132,8 +132,11 @@ class AuthController extends Notifier<AuthState> {
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
 
-  /// Session abgelaufen (HTTP 401) – wie `signOut(true)`.
-  void sessionExpired() {
+  /// Session abgelaufen (HTTP 401) – wie `signOut(true)`: Token aus
+  /// Speicher und Client entfernen, dann Login-Screen mit Meldung.
+  Future<void> sessionExpired() async {
+    _api.token = null;
+    await _store.delete();
     state = const AuthState(
       status: AuthStatus.unauthenticated,
       error: 'Bitte melde dich neu an.',
