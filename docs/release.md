@@ -22,7 +22,13 @@ setzt die App-ID und baut. **Es wird nichts an Panel/Backend/API geändert.**
 3. **iOS-Signierung**: Xcode-Team + Provisioning in `ios/Runner.xcodeproj`
    (nach einmaligem `flutter create` lokal), dann Archive via Xcode/Application Loader.
    AltStore: bestehender Workflow `.github/workflows/ios-altstore.yml` bleibt unverändert gültig.
-4. **Icons/Splash**: `flutter_launcher_icons` konfigurieren (Logo: `assets/logo.png`).
+4. **Icons/Name**: erledigt – `flutter_launcher_icons` ist in der
+   `pubspec.yaml` konfiguriert (`icons/icon-1024.png` aus `assets/logo.png`)
+   und läuft im Release-Workflow nach `flutter create` (Android adaptive +
+   iOS). Der Workflow setzt zusätzlich die **INTERNET-Permission** ins
+   Release-Manifest (Flutter-Template kennt sie nur für debug/profile –
+   ohne sie meldet die App „Keine Verbindung.“) und den App-Namen
+   **„Your Hoster“** (`android:label`, iOS `CFBundleDisplayName`).
 
 ## Bekannte Einschränkungen (bewusst, keine API-Änderung)
 

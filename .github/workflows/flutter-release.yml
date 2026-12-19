@@ -39,6 +39,23 @@ jobs:
           flutter create --platforms=android,ios --org at.yourhoster --project-name yourhoster_app .
           rm -f test/widget_test.dart
 
+      - name: Launcher-Icons (echtes Your-Hoster-Logo)
+        working-directory: flutter
+        run: dart run flutter_launcher_icons
+
+      - name: Android-Manifest (INTERNET-Permission + App-Name Your Hoster)
+        working-directory: flutter
+        run: |
+          # Release-Template von `flutter create` enthält KEINE INTERNET-
+          # Permission (nur debug/profile) – ohne sie scheitert jede
+          # API-Verbindung mit „Keine Verbindung.“ Das ist zwingend.
+          if ! grep -q "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml; then
+            sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET"/>#' android/app/src/main/AndroidManifest.xml
+          fi
+          # App-Name im Launcher/Settings: „Your Hoster“ (nicht yourhoster_app).
+          sed -i -E 's/android:label="[^"]*"/android:label="Your Hoster"/' android/app/src/main/AndroidManifest.xml
+          grep -n "INTERNET\|android:label" android/app/src/main/AndroidManifest.xml
+
       - name: App-ID auf at.yourhoster.app setzen
         working-directory: flutter
         run: |
@@ -58,7 +75,17 @@ jobs:
 
       - name: APK bauen (release)
         working-directory: flutter
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release
+          # Sicherheitsnetz: gemergtes Release-Manifest muss INTERNET +
+          # Label „Your Hoster“ enthalten (sonst „Keine Verbindung.“ bzw.
+          # falscher App-Name). Manifest anhand des Labels suchen, weil sich
+          # die intermediate-Pfade zwischen AGP-Versionen unterscheiden.
+          app_manifest=$(grep -rl 'android:label="Your Hoster"' build/app --include=AndroidManifest.xml | head -1)
+          echo "merged: ${app_manifest:-NICHT GEFUNDEN}"
+          test -n "$app_manifest"
+          grep -q "android.permission.INTERNET" "$app_manifest"
+          echo "Manifest-Check OK"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -98,6 +125,14 @@ jobs:
             sed -i '' -E "s/^platform :ios, '[^']+'/platform :ios, '15.0'/" ios/Podfile
             grep -n "platform :ios" ios/Podfile
           fi
+          # App-Name: „Your Hoster“ (nicht yourhoster_app / Yourhoster App).
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Your Hoster'" ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName 'Your Hoster'" ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" ios/Runner/Info.plist
+
+      - name: Launcher-Icons (echtes Your-Hoster-Logo)
+        working-directory: flutter
+        run: dart run flutter_launcher_icons
 
       - name: Analyze
         working-directory: flutter
