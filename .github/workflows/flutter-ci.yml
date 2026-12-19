@@ -12,6 +12,12 @@ concurrency:
   group: flutter-ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Explizite Rechte: Annotations (checks) + Fehlerbericht als PR-Kommentar.
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
 jobs:
   analyze-test:
     name: analyze & test
@@ -72,6 +78,10 @@ jobs:
         run: |
           {
             echo "### Flutter CI – Fehlerbericht (\`${GITHUB_SHA::7}\`)"
+            echo
+            echo '```'
+            ls -la analyze.txt test.txt 2>&1 || true
+            echo '```'
             echo
             echo "<details><summary>flutter analyze</summary>"
             echo
