@@ -34,7 +34,8 @@ jobs:
         env:
           VARIANT: ${{ inputs.variant }}
         run: |
-          set -e
+          set -euxo pipefail
+          exec > >(tee /tmp/bisect.log) 2>&1
           flutter create --org at.yourhoster --project-name yourhoster_bisect /tmp/yh_bisect
           cd /tmp/yh_bisect
           if [ "$VARIANT" = "full-dart" ]; then
@@ -83,6 +84,20 @@ jobs:
           done
           codesign -s - -f build/Payload/Runner.app
           cd build && zip -qry "YourHoster-${VARIANT}.ipa" Payload
+
+      # Bei Fehlern die relevanten Logzeilen als Annotationen publizieren,
+      # damit sie ohne Log-Download lesbar sind (Logs liegen hinter
+      # nicht erreichbaren Hosts).
+      - name: Fehlerbericht (Annotationen)
+        if: failure()
+        run: |
+          if [ -f /tmp/bisect.log ]; then
+            grep -E 'error|Error|failed|FAILED|Exception|not found|No such' /tmp/bisect.log \
+              | head -10 | while IFS= read -r line; do echo "::error::[bisect] $line"; done || true
+            echo "::error::[bisect] Variante ${{ inputs.variant }} – Ende der Fehlerausgabe (vollständig: Schritt-Log)"
+          else
+            echo "::error::[bisect] Logdatei fehlt – Fehler vor dem tee (Schritt gar nicht gestartet?)"
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
