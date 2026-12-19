@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -106,7 +106,7 @@ List<InlineSpan> htmlSpans(String html, {void Function(String url)? onLink}) {
   return spans;
 }
 
-String _strip(String h) => h.replaceAll(RegExp(r'<[^>]+>'));
+String _strip(String h) => h.replaceAll(RegExp(r'<[^>]+>'), '');
 
 String _decode(String h) => h
     .replaceAll('&amp;', '&')

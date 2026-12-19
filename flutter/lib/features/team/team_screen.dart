@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -63,7 +63,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     }
     final nodes = ((_d['nodes'] as List?) ?? const []).cast<Map>();
     final onDuty =
-        ((_d['on_duty'] as List?) ?? const []).map('$').toList();
+        ((_d['on_duty'] as List?) ?? const []).map((x) => '$x').toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Team')),
       body: RefreshIndicator(
@@ -455,7 +455,7 @@ class _TeamTicketScreenState extends ConsumerState<TeamTicketScreen> {
     }
     final user = (_d['user'] as Map?) ?? const {};
     final notes = '${user['notes'] ?? ''}';
-    final tags = ((user['tags'] as List?) ?? const []).map('$').toList();
+    final tags = ((user['tags'] as List?) ?? const []).map((x) => '$x').toList();
     final messages = ((_d['messages'] as List?) ?? const []).cast<Map>();
     final templates =
         ((_d['templates'] as List?) ?? const []).cast<Map>();

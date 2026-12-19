@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/api/api_client.dart';
 import '../../core/api/api_error.dart';
 import '../../core/providers.dart';
 import '../../core/utils/external.dart';
@@ -83,7 +82,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
         body: FailureView(error: _error, retry: _load),
       );
     }
-    final blockers = ((_d['blockers'] as List?) ?? const []).map('$').toSet();
+    final blockers = ((_d['blockers'] as List?) ?? const []).map((x) => '$x').toSet();
     final test = _d['test'] as Map?;
     final plans = ((_d['plans'] as List?) ?? const []).cast<Map>();
     final freeLeft = (_d['free_left'] as num?)?.toInt() ?? 0;
