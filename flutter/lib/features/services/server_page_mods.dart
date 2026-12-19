@@ -282,7 +282,6 @@ class PageScreen extends ServerSubScreen {
 
 class _PageScreenState extends ConsumerState<PageScreen> {
   Map<String, dynamic> _d = const {};
-  Map<String, dynamic> _p = const {};
   bool _loading = true;
   bool _saving = false;
   Object? _error;
@@ -335,7 +334,6 @@ class _PageScreenState extends ConsumerState<PageScreen> {
       final sub = d.data['subdomain'] as Map?;
       setState(() {
         _d = d.data;
-        _p = Map<String, dynamic>.from(p);
         _subdomain.text = '${sub?['value'] ?? ''}';
         _slug.text = '${p['slug'] ?? ''}';
         _tagline.text = '${p['tagline'] ?? ''}';
