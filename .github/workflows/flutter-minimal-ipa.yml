@@ -1,0 +1,38 @@
+# Diagnose-Workflow: Minimal-Flutter-IPA (Hello World, OHNE unsere App-Code-
+# Basis und OHNE alle Pakete) mit exakt derselben IPA-Pipeline wie der
+# Release-Workflow (flutter create → build ios --no-codesign → Ad-hoc-
+# Signatur → zip). Isoliert: Stürzt AUCH das Minimal-Projekt auf dem Gerät,
+# liegt es an Flutter/Sideloadly/iOS allgemein – nicht an unserer App.
+name: Flutter Minimal IPA (Diagnose)
+on: workflow_dispatch
+jobs:
+  minimal-ipa:
+    name: Hello-World-IPA
+    runs-on: macos-latest
+    steps:
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Minimal-Projekt bauen und als IPA packen
+        run: |
+          flutter create --org at.yourhoster --project-name yourhoster_min /tmp/yh_min
+          cd /tmp/yh_min
+          flutter build ios --release --no-codesign
+          mkdir -p build/Payload
+          cp -R build/ios/iphoneos/Runner.app build/Payload/
+          rm -rf build/Payload/Runner.app/_CodeSignature
+          rm -rf build/Payload/Runner.app/Frameworks/*/_CodeSignature
+          for fw in build/Payload/Runner.app/Frameworks/*; do
+            [ -e "$fw" ] || continue
+            codesign -s - -f "$fw"
+          done
+          codesign -s - -f build/Payload/Runner.app
+          cd build && zip -qry YourHoster-min.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YourHoster-min-ipa
+          path: /tmp/yh_min/build/YourHoster-min.ipa
+          if-no-files-found: error
