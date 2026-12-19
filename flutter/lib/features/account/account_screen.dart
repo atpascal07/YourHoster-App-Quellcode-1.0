@@ -107,12 +107,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final isStaff =
         u['role'] == 'admin' || u['role'] == 'support';
     final unread = (_d['unread'] as num?)?.toInt() ?? 0;
-    return Scaffold(
-      appBar: AppBar(title: const Text('')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: '',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text(
               'Konto',
@@ -201,7 +203,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       style: TextStyle(
                           fontSize: 12, color: BrandColors.muted),
                     ),
-                    trailing: Switch(
+                    trailing: AdaptiveSwitch(
                       value: _d['server_alerts'] == true,
                       onChanged: (_) => _toggleAlerts(),
                     ),
@@ -497,26 +499,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Profil')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Profil',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Profil')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Profil',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
     final verified = _d['verified'] == true;
     final avatar = '${_d['avatar'] ?? ''}';
     final localAvatar = avatar.isNotEmpty && !avatar.startsWith('http');
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Profil',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text(verified ? 'E-Mail bestätigt' : 'E-Mail noch nicht bestätigt',
                 style: TextStyle(color: BrandColors.muted)),
@@ -543,19 +551,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        OutlinedButton.icon(
-                          onPressed: _uploadAvatar,
-                          icon: const Icon(Icons.add, size: 18),
-                          label: const Text('Bild wählen'),
-                        ),
+                        AdaptiveButton.child(
+              onPressed: _uploadAvatar,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Bild wählen')]),
+            ),
                         if (localAvatar) ...[
                           const SizedBox(height: 8),
-                          TextButton(
-                            onPressed: _removeAvatar,
-                            style: TextButton.styleFrom(
-                                foregroundColor: BrandColors.error),
-                            child: const Text('Bild entfernen'),
-                          ),
+                          AdaptiveButton(
+              onPressed: _removeAvatar,
+              label: 'Bild entfernen',
+              textColor: BrandColors.error,
+            ),
                         ],
                       ],
                     ),
@@ -585,10 +591,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         style: TextStyle(
                             fontSize: 12, color: BrandColors.muted)),
                     const SizedBox(height: 10),
-                    OutlinedButton(
-                      onPressed: _verify,
-                      child: const Text('Link nochmal senden'),
-                    ),
+                    AdaptiveButton(
+              onPressed: _verify,
+              label: 'Link nochmal senden',
+            ),
                   ],
                 ),
               ),
@@ -635,10 +641,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     onChanged: (v) => setState(() => _newsletter = v),
                   ),
                   const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: Text(_saving ? 'Speichert …' : 'Speichern'),
-                  ),
+                  AdaptiveButton.child(
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? 'Speichert …' : 'Speichern'),
+            ),
                 ],
               ),
             ),
@@ -776,22 +782,28 @@ class _AddressScreenState extends ConsumerState<AddressScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Rechnungsadresse')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Rechnungsadresse',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Rechnungsadresse')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Rechnungsadresse',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
     final countries = (_d['countries'] as Map?) ?? const {};
-    return Scaffold(
-      appBar: AppBar(title: const Text('Rechnungsadresse')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Rechnungsadresse',
+          ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: glassListPadding(context, top: 8, bottom: 24, hasTabBar: true),
         children: [
           Text('Steht auf deinen Rechnungen.',
               style: TextStyle(color: BrandColors.muted)),
@@ -852,11 +864,10 @@ class _AddressScreenState extends ConsumerState<AddressScreen> {
                         labelText:
                             'UID-Nummer (optional, z. B. ATU12345678)')),
                 const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child:
-                      Text(_saving ? 'Speichert …' : 'Speichern'),
-                ),
+                AdaptiveButton.child(
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? 'Speichert …' : 'Speichern'),
+            ),
               ],
             ),
           ),
@@ -1013,11 +1024,10 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                     style: const TextStyle(fontFamily: 'monospace'),
                   ),
                   if (uri.isNotEmpty)
-                    TextButton(
-                      onPressed: () => openExternal(uri),
-                      child:
-                          const Text('In Authenticator-App öffnen'),
-                    ),
+                    AdaptiveButton(
+              onPressed: () => openExternal(uri),
+              label: 'In Authenticator-App öffnen',
+            ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: codeCtrl,
@@ -1036,13 +1046,12 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
               ),
             ),
             actions: [
-              TextButton(
-                onPressed:
-                    busy ? null : () => Navigator.of(ctx).pop(),
-                child: const Text('Abbrechen'),
-              ),
-              FilledButton(
-                onPressed: busy
+              AdaptiveButton(
+              onPressed: busy ? null : () => Navigator.of(ctx).pop(),
+              label: 'Abbrechen',
+            ),
+              AdaptiveButton(
+              onPressed: busy
                     ? null
                     : () async {
                         setSt(() {
@@ -1062,8 +1071,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                           });
                         }
                       },
-                child: const Text('Einschalten'),
-              ),
+              label: 'Einschalten',
+            ),
             ],
           ),
         );
@@ -1117,26 +1126,32 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Sicherheit')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Sicherheit',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Sicherheit')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Sicherheit',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
     final twoFactor = _d['two_factor'] == true;
     final passkeys = ((_d['passkeys'] as List?) ?? const []).cast<Map>();
     final events = ((_d['events'] as List?) ?? const []).cast<Map>();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Sicherheit')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Sicherheit',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Anmeldung und Geräte',
                 style: TextStyle(color: BrandColors.muted)),
@@ -1449,14 +1464,18 @@ class _TokensScreenState extends ConsumerState<TokensScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('API & Geräte')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'API & Geräte',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('API & Geräte')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'API & Geräte',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
@@ -1468,20 +1487,21 @@ class _TokensScreenState extends ConsumerState<TokensScreen> {
     };
     final base =
         ref.read(apiClientProvider).baseUrl.replaceFirst('/app', '');
-    return Scaffold(
-      appBar: AppBar(title: const Text('API & Geräte')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'API & Geräte',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Apps und Skripte mit Zugriff auf dein Konto',
                 style: TextStyle(color: BrandColors.muted)),
             const SizedBox(height: 14),
-            FilledButton.icon(
+            AdaptiveButton.child(
               onPressed: _create,
-              icon: const Icon(Icons.add),
-              label: const Text('API-Token erstellen'),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('API-Token erstellen')]),
             ),
             const SizedBox(height: 14),
             if (_tokens.isEmpty)
@@ -1646,31 +1666,36 @@ class _IdeasScreenState extends ConsumerState<IdeasScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Ideen & Wünsche')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Ideen & Wünsche',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Ideen & Wünsche')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Ideen & Wünsche',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Ideen & Wünsche')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Ideen & Wünsche',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Was sollen wir als Nächstes bauen?',
                 style: TextStyle(color: BrandColors.muted)),
             const SizedBox(height: 14),
-            FilledButton.icon(
+            AdaptiveButton.child(
               onPressed: _create,
-              icon: const Icon(Icons.add),
-              label: const Text('Idee vorschlagen'),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Idee vorschlagen')]),
             ),
             const SizedBox(height: 14),
             if (_items.isEmpty)
@@ -1811,23 +1836,29 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Mitteilungen')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Mitteilungen',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Mitteilungen')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Mitteilungen',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mitteilungen')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Mitteilungen',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             if (_items.isEmpty)
               const EmptyBox(

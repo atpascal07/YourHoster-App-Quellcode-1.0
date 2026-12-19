@@ -61,21 +61,21 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
       return FailureView(error: _error, retry: _load);
     }
     final av = _availability;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(''),
-        actions: [
-          IconButton(
-            onPressed: _newTicket,
-            tooltip: 'Neues Ticket',
-            icon: const Icon(Icons.add_circle_outline),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: '',
+            actions: [
+              AdaptiveAppBarAction(
+                iosSymbol: 'plus.circle',
+                icon: Icons.add_circle_outline,
+                onPressed: _newTicket, label: 'Neues Ticket',
+              ),
+            ],
           ),
-        ],
-      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text(
               'Support',
@@ -121,11 +121,10 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                       text: 'Noch keine Tickets. Wenn etwas nicht klappt, '
                           'schreib uns.',
                     ),
-                    FilledButton.icon(
-                      onPressed: _newTicket,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Ticket erstellen'),
-                    ),
+                    AdaptiveButton.child(
+              onPressed: _newTicket,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Ticket erstellen')]),
+            ),
                   ],
                 ),
               )
@@ -322,29 +321,35 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading && _t == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Ticket')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Ticket',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null && _t == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Ticket')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Ticket',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
     final t = _t ?? const <String, dynamic>{};
     final messages = ((t['messages'] as List?) ?? const []).cast<Map>();
     final closed = t['status'] == 'closed';
-    return Scaffold(
-      appBar: AppBar(title: Text('#${t['id']}')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            titleWidget: Text('#${t['id']}'),
+          ),
       body: Column(
         children: [
           Expanded(
             child: RefreshIndicator(
               onRefresh: _load,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                padding: glassListPadding(context, top: 8, bottom: 16, hasTabBar: true),
                 children: [
                   Text(
                     '${t['subject']}',
@@ -427,20 +432,17 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () => _rate(true),
-                                  icon: const Icon(Icons.thumb_up, size: 18),
-                                  label: const Text('Ja'),
-                                ),
+                                child: AdaptiveButton.child(
+              onPressed: () => _rate(true),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.thumb_up, size: 18), const SizedBox(width: 6), const Text('Ja')]),
+            ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () => _rate(false),
-                                  icon:
-                                      const Icon(Icons.thumb_down, size: 18),
-                                  label: const Text('Nein'),
-                                ),
+                                child: AdaptiveButton.child(
+              onPressed: () => _rate(false),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.thumb_down, size: 18), const SizedBox(width: 6), const Text('Nein')]),
+            ),
                               ),
                             ],
                           ),
@@ -461,12 +463,12 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                     ),
                   ],
                   const SizedBox(height: 14),
-                  OutlinedButton(
-                    onPressed: _close,
-                    child: Text(closed
+                  AdaptiveButton.child(
+              onPressed: _close,
+              child: Text(closed
                         ? 'Ticket wieder öffnen'
                         : 'Ticket schließen'),
-                  ),
+            ),
                 ],
               ),
             ),
@@ -620,21 +622,27 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Neues Ticket')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Neues Ticket',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Neues Ticket')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Neues Ticket',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Neues Ticket')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Neues Ticket',
+          ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: glassListPadding(context, top: 8, bottom: 24, hasTabBar: true),
         children: [
           Text('Beschreib kurz, was nicht klappt.',
               style: TextStyle(color: BrandColors.muted)),
@@ -685,11 +693,10 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
                 counterText: '', labelText: 'Nachricht'),
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _sending ? null : _send,
-            icon: const Icon(Icons.send),
-            label: Text(_sending ? 'Sendet …' : 'Absenden'),
-          ),
+          AdaptiveButton.child(
+              onPressed: _sending ? null : _send,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.send, size: 18), const SizedBox(width: 6), Text(_sending ? 'Sendet …' : 'Absenden')]),
+            ),
         ],
       ),
     );

@@ -91,6 +91,13 @@ jobs:
             [ -f "$f" ] || continue
             sed -i '' -E 's/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/PRODUCT_BUNDLE_IDENTIFIER = at.yourhoster.app;/g' "$f"
           done
+          # iOS-Mindestziel 15.0 erzwingen (adaptive_platform_ui ≥ 15.0; NIEMALS
+          # auf 26.0 anheben – Apple-Liquid-Glass-Native-Pfad braucht kein höheres
+          # Ziel, Fallback bleibt Cupertino/Material). Kein eigener Swift-Code.
+          if [ -f ios/Podfile ]; then
+            sed -i '' -E "s/^platform :ios, '[^']+'/platform :ios, '15.0'/" ios/Podfile
+            grep -n "platform :ios" ios/Podfile
+          fi
 
       - name: Analyze
         working-directory: flutter

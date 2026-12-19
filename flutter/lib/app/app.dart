@@ -1,22 +1,28 @@
 import 'dart:io';
 
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../design/android/android_theme.dart';
 import '../design/design_scope.dart';
 import '../design/ios/ios_theme.dart';
 import 'router.dart';
 
-/// App-Root: Design-Scope (iOS/Android) + MaterialApp.router.
+/// App-Root: Design-Scope (iOS/Android) + `AdaptiveApp.router`.
 ///
-/// Android: Dynamic Color (Monet) über `DynamicColorBuilder` (Phase 6) –
-/// Fallback auf den Marken-Seed, wenn das Gerät keine Dynamic Colors
-/// liefert (Android < 12, iOS, Tests).
+/// - **iOS**: `AdaptiveApp` nutzt `CupertinoApp` und rendert auf iOS 26+
+///   echtes natives Apple Liquid Glass (UIToolbar/UITabBar/UIAlertController
+///   des Systems) über `adaptive_platform_ui`. Kein eigener Swift-Code,
+///   Deployment-Target bleibt bei iOS 15 (Fallback Cupertino < 26).
+/// - **Android**: `MaterialApp` mit M3-Theme + Dynamic Color (Monet).
+/// - **Logik unverändert**: Router, Riverpod, API und Datenmodelle sind
+///   identisch zum Stand vor dem UI-Umbau; es wird nur die visuelle Schicht
+///   getauscht.
 class YourHosterApp extends ConsumerWidget {
   const YourHosterApp({super.key});
 
@@ -25,12 +31,14 @@ class YourHosterApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     final target = Platform.isIOS ? DesignTarget.ios : DesignTarget.android;
 
+    // Dynamic Color (Monet) aus dem Wallpaper; auf iOS bzw. ohne System-
+    // Unterstützung liefert der Builder null → Marken-Seed als Fallback.
     return DesignScope(
       target: target,
       child: DynamicColorBuilder(
         builder: (lightDynamic, darkDynamic) {
-          // Dynamic Color in die material_ui-ColorScheme-Welt übersetzen
-          // (Typen per Inference – kein Import von flutter/material nötig).
+          // Dynamic-Farben in unsere material_ui-ColorScheme-Welt übersetzen
+          // (Typen per Inference – kein flutter/material-Import nötig).
           ColorScheme? dynLight;
           ColorScheme? dynDark;
           if (target == DesignTarget.android) {
@@ -79,30 +87,43 @@ class YourHosterApp extends ConsumerWidget {
               );
             }
           }
-          return MaterialApp.router(
+
+          final materialLight = target == DesignTarget.ios
+              ? buildIosMaterialTheme(Brightness.light)
+              : buildAndroidTheme(Brightness.light, dynamicScheme: dynLight);
+          final materialDark = target == DesignTarget.ios
+              ? buildIosMaterialTheme(Brightness.dark)
+              : buildAndroidTheme(Brightness.dark, dynamicScheme: dynDark);
+
+          return AdaptiveApp.router(
+            routerConfig: router,
             title: 'Your Hoster',
-            debugShowCheckedModeBanner: false,
-            theme: target == DesignTarget.ios
-                ? buildIosMaterialTheme(Brightness.light)
-                : buildAndroidTheme(Brightness.light, dynamicScheme: dynLight),
-            darkTheme: target == DesignTarget.ios
-                ? buildIosMaterialTheme(Brightness.dark)
-                : buildAndroidTheme(Brightness.dark, dynamicScheme: dynDark),
             themeMode: ThemeMode.system,
-            supportedLocales: const [Locale('de')],
+            materialLightTheme: materialLight,
+            materialDarkTheme: materialDark,
+            cupertinoLightTheme: buildIosCupertinoTheme(Brightness.light),
+            cupertinoDarkTheme: buildIosCupertinoTheme(Brightness.dark),
             localizationsDelegates: const [
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            routerConfig: router,
+            supportedLocales: const [Locale('de')],
             builder: (context, child) {
-              // Cupertino-Theme für iOS-Komponenten (TabBar, Sheets …).
-              final brightness = Theme.of(context).brightness;
-              if (target != DesignTarget.ios) return child ?? const SizedBox();
-              return CupertinoTheme(
-                data: buildIosCupertinoTheme(brightness),
-                child: child ?? const SizedBox(),
+              if (target == DesignTarget.android) {
+                return child ?? const SizedBox();
+              }
+              // iOS (CupertinoApp): Material-Anker für die Material-Widgets
+              // unserer bestehenden Screens (ListTile, Buttons, Dialoge …) –
+              // Farben weiterhin aus dem iOS-Theme, Glass steuert das System
+              // (keine deckenden Hintergründe auf Glas-Komponenten).
+              final brightness = MediaQuery.platformBrightnessOf(context);
+              return Theme(
+                data: brightness == Brightness.dark ? materialDark : materialLight,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: child ?? const SizedBox(),
+                ),
               );
             },
           );

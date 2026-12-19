@@ -128,7 +128,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: glassListPadding(context, top: 8, bottom: 24, hasTabBar: true),
         children: [
           // Kopf: Titel + Begrüßung + Glocke (Mitteilungen, Unread-Punkt).
           Row(
@@ -341,10 +341,11 @@ class _WelcomeCard extends StatelessWidget {
                   ],
                 ),
               ),
-              FilledButton.tonal(
-                onPressed: onHide,
-                child: const Text('Ausblenden'),
-              ),
+              AdaptiveButton(
+              onPressed: onHide,
+              label: 'Ausblenden',
+              style: AdaptiveButtonStyle.tinted,
+            ),
             ],
           ),
           const SizedBox(height: 12),

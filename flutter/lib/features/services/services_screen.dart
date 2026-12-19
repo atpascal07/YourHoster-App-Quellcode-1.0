@@ -178,21 +178,21 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
       return FailureView(error: _error, retry: _load);
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(''),
-        actions: [
-          IconButton(
-            onPressed: _order,
-            tooltip: 'Server bestellen',
-            icon: const Icon(Icons.add_circle_outline),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: '',
+            actions: [
+              AdaptiveAppBarAction(
+                iosSymbol: 'plus.circle',
+                icon: Icons.add_circle_outline,
+                onPressed: _order, label: 'Server bestellen',
+              ),
+            ],
           ),
-        ],
-      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text(
               'Dienste',
@@ -232,11 +232,10 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
             ),
             if (_servers.isEmpty) ...[
               const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _order,
-                icon: const Icon(Icons.rocket_launch_outlined),
-                label: const Text('Server bestellen'),
-              ),
+              AdaptiveButton.child(
+              onPressed: _order,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.rocket_launch_outlined, size: 18), const SizedBox(width: 6), const Text('Server bestellen')]),
+            ),
             ],
             if (_shared.isNotEmpty) ...[
               const SectionTitle('Mit dir geteilt'),
