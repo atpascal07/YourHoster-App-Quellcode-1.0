@@ -9,11 +9,11 @@ Future<String> deviceName() async {
   try {
     if (Platform.isAndroid) {
       final info = await DeviceInfoPlugin().androidInfo;
-      return info.model.replaceAll(RegExp(r'\s+Build.*'), '').trim().slice(0, 40);
+      return info.model.replaceAll(RegExp(r'\s+Build.*'), '').trim().slice(40);
     }
     if (Platform.isIOS) {
       final info = await DeviceInfoPlugin().iosInfo;
-      return info.model.trim().slice(0, 40);
+      return info.model.trim().slice(40);
     }
   } catch (_) {
     // Plugin nicht verfügbar (Tests/Plattform) → Fallback wie Alt-App

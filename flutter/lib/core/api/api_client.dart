@@ -50,7 +50,7 @@ class ApiClient {
         options.headers[Headers.acceptHeader] = 'application/json';
         final t = token;
         if (t != null && t.isNotEmpty) {
-          options.headers[Headers.authorizationHeader] = 'Bearer $t';
+          options.headers['Authorization'] = 'Bearer $t';
         }
         // Content-Type nur bei Body setzen – und nie bei Multipart
         // (Dio setzt dann die Boundary selbst), wie in der Alt-App.

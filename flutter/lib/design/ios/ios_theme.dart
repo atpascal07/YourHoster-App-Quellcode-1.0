@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'; // ignore: deprecated_member_use
+import 'package:material_ui/material_ui.dart'; // ignore: deprecated_member_use
 
 import '../shared/app_colors.dart';
 
@@ -18,13 +18,6 @@ CupertinoThemeData buildIosCupertinoTheme(Brightness brightness) {
         isDark ? BrandColors.background : const Color(0xFFF2F2F7),
     barBackgroundColor: CupertinoColors.systemBackground.withValues(
       alpha: isDark ? 0.72 : 0.72,
-    ),
-    textStyle: const CupertinoTextThemeData().copyWith(
-      textStyle: const TextStyle(
-        fontFamily: '.SF Pro Text',
-        fontSize: 17,
-        color: BrandColors.text,
-      ),
     ),
   );
 }

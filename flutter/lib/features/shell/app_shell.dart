@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'; // ignore: deprecated_member_use
+import 'package:material_ui/material_ui.dart'; // ignore: deprecated_member_use
 import 'package:go_router/go_router.dart';
 
 import '../../design/design_scope.dart';
@@ -12,14 +12,6 @@ class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
-
-  static const _titles = [
-    'Übersicht',
-    'Dienste',
-    'Support',
-    'Finanzen',
-    'Konto',
-  ];
 
   void _go(int index) {
     if (index == shell.currentIndex) return; // Tap auf aktiven Tab: nichts
@@ -49,11 +41,11 @@ class AppShell extends StatelessWidget {
                   label: 'Dienste',
                 ),
                 BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.lifebuoy),
+                  icon: Icon(CupertinoIcons.question_circle),
                   label: 'Support',
                 ),
                 BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.euro_circle),
+                  icon: Icon(CupertinoIcons.creditcard),
                   label: 'Finanzen',
                 ),
                 BottomNavigationBarItem(

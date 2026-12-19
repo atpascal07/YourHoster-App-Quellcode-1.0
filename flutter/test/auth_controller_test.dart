@@ -63,7 +63,7 @@ void main() {
         adapter.requests.firstWhere((r) => r.options.path == '/login');
     expect(loginReq.bodyJson?['email'], 'a@b.c');
     expect(loginReq.bodyJson?['device'], isA<String>());
-    expect(loginReq.bodyJson.containsKey('code'), isFalse);
+    expect((loginReq.bodyJson ?? const {}).containsKey('code'), isFalse);
   });
 
   test('2FA: 202 → Code-Stufe → zweiter Login mit Code', () async {

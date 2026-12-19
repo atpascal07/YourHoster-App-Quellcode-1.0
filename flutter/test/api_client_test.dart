@@ -29,7 +29,7 @@ void main() {
     return c;
   }
 
-  final okHandler = (RequestOptions o, String? b) async =>
+  Future<ResponseBody> okHandler(RequestOptions o, String? b) async =>
       jsonResponse(200, {'ok': true});
 
   group('Header', () {
@@ -49,7 +49,13 @@ void main() {
       final c = clientWith(okHandler, token: 'tok-abc');
       await c.get('/me');
       final req = adapter.requests.single.options;
-      expect(req.headers['authorization'], 'Bearer tok-abc');
+      String? auth;
+      for (final e in req.headers.entries) {
+        if (e.key.toLowerCase() == 'authorization') {
+          auth = e.value?.toString();
+        }
+      }
+      expect(auth, 'Bearer tok-abc');
       expect(req.headers['accept'], 'application/json');
     });
 
@@ -122,12 +128,12 @@ void main() {
       final c = clientWith(
         (o, b) async => jsonResponse(401, {'message': 'Unauthenticated'}),
         token: 'alt',
-        onUnauthorized: () async {
-          called = true;
-          c.token = null;
-          await store.delete();
-        },
       );
+      c.onUnauthorized = () async {
+        called = true;
+        c.token = null;
+        await store.delete();
+      };
       await store.write('alt');
       try {
         await c.get('/me');

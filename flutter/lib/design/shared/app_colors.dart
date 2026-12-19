@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Gemeinsame Marken-Farbtokens beider Designsysteme
 /// (aus dem bestehenden Dark-Theme der Alt-App abgeleitet).

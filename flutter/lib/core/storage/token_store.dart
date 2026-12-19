@@ -41,7 +41,7 @@ class InMemoryTokenStore extends TokenStore {
   Future<String?> read() async => value;
 
   @override
-  Future<void> write(String v) async => value = v;
+  Future<void> write(String value) async => this.value = value;
 
   @override
   Future<void> delete() async => value = null;
