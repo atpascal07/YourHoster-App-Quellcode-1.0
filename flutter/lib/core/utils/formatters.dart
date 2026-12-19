@@ -22,3 +22,13 @@ String formatUptime(num seconds) {
   if (h > 0) return '$h Std $m Min';
   return '$m Min';
 }
+
+/// Datum wie `fmtDate()` der Alt-App (`de-AT`, medium/short):
+/// `18.12.2026, 14:30`.
+String fmtDate(String? iso) {
+  if (iso == null || iso.isEmpty) return '';
+  final dt = DateTime.tryParse(iso)?.toLocal();
+  if (dt == null) return '';
+  String p2(int n) => n.toString().padLeft(2, '0');
+  return '${p2(dt.day)}.${p2(dt.month)}.${dt.year}, ${p2(dt.hour)}:${p2(dt.minute)}';
+}

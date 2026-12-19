@@ -251,15 +251,27 @@ Future<bool> confirmDlg(
 
 /// Feld im `askDialog` (wie `fields` der Alt-App).
 class AskField {
-  const AskField(this.name, this.label,
-      {this.type = 'text', this.value = ''});
+  const AskField(
+    this.name,
+    this.label, {
+    this.type = 'text',
+    this.value = '',
+    this.options,
+    this.checked = const [],
+  });
 
   final String name;
   final String label;
 
-  /// 'text' | 'password' | 'email' | 'number'
+  /// 'text' | 'password' | 'email' | 'number' | 'select' | 'checks'
   final String type;
   final String value;
+
+  /// Auswahlliste für 'select' bzw. Häkchen-Liste für 'checks'.
+  final Map<String, String>? options;
+
+  /// Vorausgewählte Werte bei 'checks'.
+  final List<String> checked;
 }
 
 /// Formular-Dialog wie `ask()` der Alt-App:
@@ -272,7 +284,7 @@ Future<ApiResult?> askDialog(
   List<AskField> fields = const [],
   String button = 'OK',
   bool danger = false,
-  required Future<ApiResult> Function(Map<String, String> values) submit,
+  required Future<ApiResult> Function(Map<String, dynamic> values) submit,
 }) {
   return showDialog<ApiResult>(
     context: context,
@@ -302,7 +314,7 @@ class _AskDialog extends StatefulWidget {
   final List<AskField> fields;
   final String button;
   final bool danger;
-  final Future<ApiResult> Function(Map<String, String> values) submit;
+  final Future<ApiResult> Function(Map<String, dynamic> values) submit;
 
   @override
   State<_AskDialog> createState() => _AskDialogState();
@@ -310,16 +322,27 @@ class _AskDialog extends StatefulWidget {
 
 class _AskDialogState extends State<_AskDialog> {
   late final Map<String, TextEditingController> _ctrls;
+  final Map<String, String> _selects = {};
+  final Map<String, Set<String>> _checks = {};
   String? _error;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    _ctrls = {
-      for (final f in widget.fields)
-        f.name: TextEditingController(text: f.value),
-    };
+    _ctrls = {};
+    for (final f in widget.fields) {
+      if (f.type == 'select') {
+        final keys = f.options?.keys.toList() ?? const <String>[];
+        final match = keys.where((k) => k == f.value).toList();
+        _selects[f.name] =
+            match.isNotEmpty ? match.first : (keys.isNotEmpty ? keys.first : '');
+      } else if (f.type == 'checks') {
+        _checks[f.name] = {...f.checked};
+      } else {
+        _ctrls[f.name] = TextEditingController(text: f.value);
+      }
+    }
   }
 
   @override
@@ -335,8 +358,16 @@ class _AskDialogState extends State<_AskDialog> {
       _busy = true;
       _error = null;
     });
-    final values = {
+    final values = <String, dynamic>{
       for (final e in _ctrls.entries) e.key: e.value.text,
+      for (final e in _selects.entries) e.key: e.value,
+      for (final e in _checks.entries)
+        e.key: widget.fields
+            .firstWhere((f) => f.name == e.key)
+            .options!
+            .keys
+            .where((k) => e.value.contains(k))
+            .toList(),
     };
     try {
       final r = await widget.submit(values);
@@ -372,17 +403,47 @@ class _AskDialogState extends State<_AskDialog> {
                 const SizedBox(height: 12),
               ],
               for (final f in widget.fields) ...[
-                TextField(
-                  controller: _ctrls[f.name],
-                  obscureText: f.type == 'password',
-                  keyboardType: f.type == 'email'
-                      ? TextInputType.emailAddress
-                      : f.type == 'number'
-                          ? TextInputType.number
-                          : null,
-                  decoration: InputDecoration(labelText: f.label),
-                ),
-                const SizedBox(height: 10),
+                if (f.type == 'select')
+                  DropdownButtonFormField<String>(
+                    initialValue: _selects[f.name],
+                    decoration: InputDecoration(labelText: f.label),
+                    items: [
+                      for (final e in (f.options ?? const {}).entries)
+                        DropdownMenuItem(
+                            value: e.key, child: Text(e.value)),
+                    ],
+                    onChanged: (v) =>
+                        setState(() => _selects[f.name] = v ?? ''),
+                  )
+                else if (f.type == 'checks') ...[
+                  Text(f.label,
+                      style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: 4),
+                  for (final e in (f.options ?? const {}).entries)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(e.value),
+                      value: _checks[f.name]?.contains(e.key) ?? false,
+                      onChanged: (v) => setState(() {
+                        final set = _checks[f.name]!;
+                        v == true ? set.add(e.key) : set.remove(e.key);
+                      }),
+                    ),
+                  const SizedBox(height: 6),
+                ] else ...[
+                  TextField(
+                    controller: _ctrls[f.name],
+                    obscureText: f.type == 'password',
+                    keyboardType: f.type == 'email'
+                        ? TextInputType.emailAddress
+                        : f.type == 'number'
+                            ? TextInputType.number
+                            : null,
+                    decoration: InputDecoration(labelText: f.label),
+                  ),
+                  const SizedBox(height: 10),
+                ],
               ],
               if (_error != null)
                 Text(
@@ -411,4 +472,87 @@ class _AskDialogState extends State<_AskDialog> {
       ],
     );
   }
+}
+
+
+/// Einzelne Aktion im Bottom-Sheet.
+class SheetAction {
+  const SheetAction({
+    required this.icon,
+    required this.label,
+    this.subtitle,
+    this.danger = false,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? subtitle;
+  final bool danger;
+  final VoidCallback onTap;
+}
+
+/// Bottom-Sheet mit Aktionenliste (wie `sheet()` der Alt-App).
+Future<void> showActionsSheet(
+  BuildContext context, {
+  required String title,
+  String? subtitle,
+  required List<SheetAction> actions,
+}) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: isDark ? BrandColors.card : Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    ),
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w700)),
+                if (subtitle != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(subtitle,
+                        style: TextStyle(
+                            fontSize: 13, color: BrandColors.muted)),
+                  ),
+              ],
+            ),
+          ),
+          for (final a in actions)
+            ListTile(
+              leading: Icon(a.icon,
+                  color: a.danger ? BrandColors.error : null),
+              title: Text(
+                a.label,
+                style: TextStyle(
+                  color: a.danger ? BrandColors.error : null,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: a.subtitle == null
+                  ? null
+                  : Text(a.subtitle!,
+                      style: TextStyle(
+                          fontSize: 12, color: BrandColors.muted)),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                a.onTap();
+              },
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
 }

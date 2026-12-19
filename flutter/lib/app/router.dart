@@ -6,6 +6,9 @@ import '../features/auth/auth_controller.dart';
 import '../features/auth/login_screen.dart';
 import '../features/overview/overview_screen.dart';
 import '../features/services/console_screen.dart';
+import '../features/services/server_files.dart';
+import '../features/services/server_game.dart';
+import '../features/services/server_page_mods.dart';
 import '../features/services/server_screen.dart';
 import '../features/services/services_screen.dart';
 import '../features/shell/app_shell.dart';
@@ -88,53 +91,74 @@ final routerProvider = Provider<GoRouter>((ref) {
                 // beschriftete Platzhalter (kein Funktionsverlust im Ziel).
                 GoRoute(
                   path: 'backups',
-                  builder: (context, state) => const MigrationPlaceholder(
-                      title: 'Backups', phase: 4),
+                  builder: (context, state) => BackupsScreen(
+                    serverId: int.parse(state.pathParameters['id']!),
+                    serverName: state.extra as String?,
+                  ),
                 ),
                 GoRoute(
                   path: 'databases',
-                  builder: (context, state) => const MigrationPlaceholder(
-                      title: 'Datenbanken', phase: 4),
+                  builder: (context, state) => DatabasesScreen(
+                    serverId: int.parse(state.pathParameters['id']!),
+                    serverName: state.extra as String?,
+                  ),
                 ),
                 GoRoute(
                   path: 'startup',
-                  builder: (context, state) => const MigrationPlaceholder(
-                      title: 'Startparameter', phase: 4),
+                  builder: (context, state) => StartupScreen(
+                    serverId: int.parse(state.pathParameters['id']!),
+                    serverName: state.extra as String?,
+                  ),
                 ),
                 GoRoute(
                   path: 'members',
-                  builder: (context, state) => const MigrationPlaceholder(
-                      title: 'Mitglieder', phase: 4),
+                  builder: (context, state) => MembersScreen(
+                    serverId: int.parse(state.pathParameters['id']!),
+                    serverName: state.extra as String?,
+                  ),
                 ),
                 GoRoute(
                   path: 'players',
-                  builder: (context, state) => const MigrationPlaceholder(
-                      title: 'Spieler', phase: 4),
+                  builder: (context, state) => PlayersScreen(
+                    serverId: int.parse(state.pathParameters['id']!),
+                    serverName: state.extra as String?,
+                  ),
                 ),
                 GoRoute(
                   path: 'schedules',
-                  builder: (context, state) => const MigrationPlaceholder(
-                      title: 'Zeitpläne', phase: 4),
+                  builder: (context, state) => SchedulesScreen(
+                    serverId: int.parse(state.pathParameters['id']!),
+                    serverName: state.extra as String?,
+                    minecraft: true,
+                  ),
                 ),
                 GoRoute(
                   path: 'props',
-                  builder: (context, state) => const MigrationPlaceholder(
-                      title: 'Minecraft-Einstellungen', phase: 4),
+                  builder: (context, state) => PropertiesScreen(
+                    serverId: int.parse(state.pathParameters['id']!),
+                    serverName: state.extra as String?,
+                  ),
                 ),
                 GoRoute(
                   path: 'version',
-                  builder: (context, state) => const MigrationPlaceholder(
-                      title: 'Version & Spiel', phase: 4),
+                  builder: (context, state) => VersionScreen(
+                    serverId: int.parse(state.pathParameters['id']!),
+                    serverName: state.extra as String?,
+                  ),
                 ),
                 GoRoute(
                   path: 'mods',
-                  builder: (context, state) => const MigrationPlaceholder(
-                      title: 'Mods & Modpacks', phase: 4),
+                  builder: (context, state) => ModsScreen(
+                    serverId: int.parse(state.pathParameters['id']!),
+                    serverName: state.extra as String?,
+                  ),
                 ),
                 GoRoute(
                   path: 'page',
-                  builder: (context, state) => const MigrationPlaceholder(
-                      title: 'Öffentliche Seite', phase: 4),
+                  builder: (context, state) => PageScreen(
+                    serverId: int.parse(state.pathParameters['id']!),
+                    serverName: state.extra as String?,
+                  ),
                 ),
               ],
             ),
