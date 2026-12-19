@@ -1,24 +1,66 @@
-# Baut die unsignierte YourHoster.ipa für AltStore auf einem Mac von GitHub.
-# Start: GitHub → Actions → "iOS AltStore" → Run workflow. Die .ipa liegt danach unter "Artifacts".
+# Baut die unsignierte YourHoster.ipa (FLUTTER-App, Version aus
+# pubspec.yaml) für AltStore auf einem Mac von GitHub.
+# Start: GitHub → Actions → "iOS AltStore" → Run workflow. Die .ipa liegt
+# danach unter "Artifacts" und lässt sich in AltStore installieren
+# (AltStore re-signiert mit der Apple-ID des Nutzers).
+#
+# Hinweis: Dieser Workflow hat früher die alte Ionic/Capacitor-App gebaut
+# (daher Version 1.0 und ohne Apple Liquid Glass). Er baut jetzt die
+# Flutter-App – identisch zum iOS-Job des Release-Workflows
+# (Name „Your Hoster“, echtes Logo, Podfile 15.0, Bundle-ID at.yourhoster.app).
 name: iOS AltStore
 on: workflow_dispatch
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - run: npm ci
-      - run: npx cap sync ios
-      - name: Unsigniert bauen
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        working-directory: flutter
+        run: flutter pub get
+
+      - name: Platform-Scaffolds erzeugen
+        working-directory: flutter
         run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
-            -destination 'generic/platform=iOS' -archivePath build/App.xcarchive archive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS=""
+          flutter create --platforms=android,ios --org at.yourhoster --project-name yourhoster_app .
+          rm -f test/widget_test.dart
+          # Bundle-ID: at.yourhoster.app (PRODUCT_BUNDLE_IDENTIFIER)
+          for f in ios/Runner.xcodeproj/project.pbxproj; do
+            [ -f "$f" ] || continue
+            sed -i '' -E 's/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/PRODUCT_BUNDLE_IDENTIFIER = at.yourhoster.app;/g' "$f"
+          done
+          # iOS-Mindestziel 15.0 (NIEMALS 26.0)
+          if [ -f ios/Podfile ]; then
+            sed -i '' -E "s/^platform :ios, '[^']+'/platform :ios, '15.0'/" ios/Podfile
+          fi
+          # App-Name: „Your Hoster“ (nicht yourhoster_app / Yourhoster App)
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Your Hoster'" ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName 'Your Hoster'" ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" ios/Runner/Info.plist
+
+      - name: Launcher-Icons (echtes Your-Hoster-Logo)
+        working-directory: flutter
+        run: dart run flutter_launcher_icons
+
+      - name: iOS-Build (kein Codesigning)
+        working-directory: flutter
+        run: flutter build ios --release --no-codesign
+
       - name: IPA packen
+        working-directory: flutter
         run: |
-          mkdir -p build/Payload && cp -R build/App.xcarchive/Products/Applications/App.app build/Payload/
+          mkdir -p build/Payload
+          cp -R build/ios/iphoneos/Runner.app build/Payload/
           cd build && zip -qry YourHoster.ipa Payload
+
       - uses: actions/upload-artifact@v4
-        with: { name: YourHoster-ipa, path: build/YourHoster.ipa }
+        with:
+          name: YourHoster-ipa
+          path: flutter/build/YourHoster.ipa
+          if-no-files-found: error
