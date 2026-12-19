@@ -1,6 +1,6 @@
 # Release (Phase 8)
 
-Stand: Phase 8 · App-ID **`at.yourhoster.app`** · Version **1.0.0+11** (pubspec.yaml).
+Stand: Phase 8 · App-ID **`at.yourhoster.app`** · Version **1.5.0+12** (pubspec.yaml).
 
 ## Automatisiert (CI)
 
