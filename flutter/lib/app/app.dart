@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,6 +31,12 @@ class YourHosterApp extends ConsumerWidget {
             ? buildIosMaterialTheme(Brightness.dark)
             : buildAndroidTheme(Brightness.dark),
         themeMode: ThemeMode.system,
+        supportedLocales: const [Locale('de')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         routerConfig: router,
         builder: (context, child) {
           // Cupertino-Theme für iOS-Komponenten (TabBar, Sheets …).

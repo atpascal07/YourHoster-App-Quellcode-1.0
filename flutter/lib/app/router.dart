@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/login_screen.dart';
 import '../features/overview/overview_screen.dart';
+import '../features/services/console_screen.dart';
+import '../features/services/server_screen.dart';
+import '../features/services/services_screen.dart';
 import '../features/shell/app_shell.dart';
 
 /// Router mit 5 Tabs (StatefulShell) + Push-Stack pro Tab.
@@ -42,6 +45,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/login',
         builder: (context, state) => const LoginScreen(),
       ),
+      // Übergangs-Platzhalter für noch nicht migrierte Push-Screens
+      // (Shop, Ticket-Erstellung) – werden in Phase 4 ersetzt.
+      GoRoute(
+        path: '/soon/shop',
+        builder: (context, state) =>
+            const MigrationPlaceholder(title: 'Shop', phase: 4),
+      ),
+      GoRoute(
+        path: '/soon/ticket-new',
+        builder: (context, state) =>
+            const MigrationPlaceholder(title: 'Neues Ticket', phase: 4),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(shell: navigationShell),
@@ -55,8 +70,73 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/services',
-              builder: (context, state) =>
-                  const MigrationPlaceholder(title: 'Dienste', phase: 4),
+              builder: (context, state) => const ServicesScreen(),
+            ),
+            GoRoute(
+              path: '/services/server/:id',
+              builder: (context, state) => ServerScreen(
+                serverId: int.parse(state.pathParameters['id']!),
+              ),
+              routes: [
+                GoRoute(
+                  path: 'console',
+                  builder: (context, state) => ConsoleScreen(
+                    serverId: int.parse(state.pathParameters['id']!),
+                  ),
+                ),
+                // Sub-Screens: laufend in Phase 4 migriert – bis dahin
+                // beschriftete Platzhalter (kein Funktionsverlust im Ziel).
+                GoRoute(
+                  path: 'backups',
+                  builder: (context, state) => const MigrationPlaceholder(
+                      title: 'Backups', phase: 4),
+                ),
+                GoRoute(
+                  path: 'databases',
+                  builder: (context, state) => const MigrationPlaceholder(
+                      title: 'Datenbanken', phase: 4),
+                ),
+                GoRoute(
+                  path: 'startup',
+                  builder: (context, state) => const MigrationPlaceholder(
+                      title: 'Startparameter', phase: 4),
+                ),
+                GoRoute(
+                  path: 'members',
+                  builder: (context, state) => const MigrationPlaceholder(
+                      title: 'Mitglieder', phase: 4),
+                ),
+                GoRoute(
+                  path: 'players',
+                  builder: (context, state) => const MigrationPlaceholder(
+                      title: 'Spieler', phase: 4),
+                ),
+                GoRoute(
+                  path: 'schedules',
+                  builder: (context, state) => const MigrationPlaceholder(
+                      title: 'Zeitpläne', phase: 4),
+                ),
+                GoRoute(
+                  path: 'props',
+                  builder: (context, state) => const MigrationPlaceholder(
+                      title: 'Minecraft-Einstellungen', phase: 4),
+                ),
+                GoRoute(
+                  path: 'version',
+                  builder: (context, state) => const MigrationPlaceholder(
+                      title: 'Version & Spiel', phase: 4),
+                ),
+                GoRoute(
+                  path: 'mods',
+                  builder: (context, state) => const MigrationPlaceholder(
+                      title: 'Mods & Modpacks', phase: 4),
+                ),
+                GoRoute(
+                  path: 'page',
+                  builder: (context, state) => const MigrationPlaceholder(
+                      title: 'Öffentliche Seite', phase: 4),
+                ),
+              ],
             ),
           ]),
           StatefulShellBranch(routes: [
