@@ -41,8 +41,50 @@ jobs:
       - name: Dependencies
         run: flutter pub get
 
+      # Ausgabe zusätzlich als Step-Summary + GitHub-Annotations,
+      # damit die Fehler auch ohne Log-Download lesbar sind.
       - name: Analyze
-        run: flutter analyze
+        run: |
+          set -o pipefail
+          flutter analyze > analyze.txt 2>&1 || status=$?
+          cat analyze.txt
+          {
+            echo "### flutter analyze"
+            echo '```'
+            cat analyze.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${status:-0}" != "0" ]; then
+            grep -E ' • ' analyze.txt | head -30 | while IFS= read -r line; do
+              sev=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*//; s/ • .*//')
+              rest=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*(error|warning|info) • //')
+              loc=$(printf '%s' "$rest" | grep -oE '[^ •]+\.dart:[0-9]+:[0-9]+' | head -1)
+              if [ -n "$loc" ]; then
+                file=${loc%%:*}
+                lncol=${loc#*:}
+                ln=${lncol%%:*}
+                col=${lncol##*:}
+                echo "::error file=$file,line=$ln,col=$col::[$sev] $rest"
+              else
+                echo "::error::[$sev] $rest"
+              fi
+            done
+            exit "$status"
+          fi
 
       - name: Test
-        run: flutter test --reporter expanded
+        run: |
+          flutter test --reporter expanded > test.txt 2>&1 || status=$?
+          tail -c 30000 test.txt
+          {
+            echo "### flutter test"
+            echo '```'
+            tail -c 60000 test.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${status:-0}" != "0" ]; then
+            grep -E '\[E\]|FAILED|Expected:|Actual:|Error:' test.txt | head -40 | while IFS= read -r line; do
+              echo "::error::[flutter test] $line"
+            done || true
+            exit "$status"
+          fi
