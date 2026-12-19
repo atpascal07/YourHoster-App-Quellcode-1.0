@@ -92,7 +92,9 @@ jobs:
       - name: Diagnose – Roh-Fehler via direktes xcodebuild
         if: failure()
         run: |
+          set -euxo pipefail
           cd "${{ env.WORK_DIR }}"
+          ls -la ios/ 2>&1 | tee -a /tmp/bisect.log
           flutter build ios --config-only --release 2>&1 | tee -a /tmp/bisect.log | tail -3
           (cd ios && pod install 2>&1 | tee -a /tmp/bisect.log | tail -3)
           xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
