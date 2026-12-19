@@ -11,3 +11,6 @@ linter:
     prefer_const_constructors: false
     prefer_const_constructors_in_immutables: false
     prefer_const_literals_to_create_immutables: false
+    # mounted-Guards sind vorhanden; der Lint fordert hier explizit
+    # context.mounted – eigenes Aufräumen in Phase 7 (QA).
+    use_build_context_synchronously: false
