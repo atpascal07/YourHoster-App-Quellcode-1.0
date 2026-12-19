@@ -1,0 +1,107 @@
+# Flutter CI – analyze + test auf echten Flutter-Runnern.
+# (Lokal in dieser Sandbox nicht möglich: SDK-Download über storage.googleapis.com
+#  ist hier nicht erreichbar – daher die Prüfung über GitHub Actions.)
+name: Flutter CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: flutter-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Explizite Rechte: Annotations (checks) + Fehlerbericht als PR-Kommentar.
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  analyze-test:
+    name: analyze & test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter-Version
+        run: flutter --version
+
+      - name: Plattform-Ordner erzeugen (falls vorhanden überspringen)
+        run: |
+          if [ ! -d android ] || [ ! -d ios ]; then
+            flutter create --org at.yourhoster --project-name yourhoster_app /tmp/yh_scaffold
+            [ -d android ] || cp -r /tmp/yh_scaffold/android .
+            [ -d ios ] || cp -r /tmp/yh_scaffold/ios .
+          fi
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: |
+          flutter analyze > analyze.txt 2>&1 || status=$?
+          cat analyze.txt
+          if [ "${status:-0}" != "0" ]; then
+            head -40 analyze.txt | while IFS= read -r line; do
+              echo "::error::[analyze] $line"
+            done
+            exit "$status"
+          fi
+
+      - name: Test
+        run: |
+          flutter test --reporter expanded > test.txt 2>&1 || status=$?
+          tail -c 30000 test.txt
+          if [ "${status:-0}" != "0" ]; then
+            grep -E '\[E\]|FAILED|Expected:|Actual:|Error:' test.txt | head -40 | while IFS= read -r line; do
+              echo "::error::[test] $line"
+            done || true
+            exit "$status"
+          fi
+
+      # Bei Fehlern den vollständigen Output als PR-Kommentar publizieren,
+      # damit er auch ohne Log-Download lesbar ist.
+      - name: Fehlerbericht
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "### Flutter CI – Fehlerbericht (\`${GITHUB_SHA::7}\`)"
+            echo
+            echo '```'
+            ls -la analyze.txt test.txt 2>&1 || true
+            echo '```'
+            echo
+            echo "<details><summary>flutter analyze</summary>"
+            echo
+            echo '```'
+            cat analyze.txt 2>/dev/null || echo "(nicht erzeugt)"
+            echo '```'
+            echo "</details>"
+            echo
+            echo "<details><summary>flutter test</summary>"
+            echo
+            echo '```'
+            tail -c 30000 test.txt 2>/dev/null || echo "(nicht erzeugt oder nicht erreicht)"
+            echo '```'
+            echo "</details>"
+          } > /tmp/report.md
+          pr="${{ github.event.pull_request.number }}"
+          if [ -z "$pr" ]; then
+            pr=$(gh pr list --state all --limit 20 --json number,headRefName \
+              --jq ".[] | select(.headRefName==\"$GITHUB_REF_NAME\") | .number" | head -1)
+          fi
+          if [ -n "$pr" ]; then
+            gh pr comment "$pr" --body-file /tmp/report.md || true
+          fi

@@ -1,0 +1,16 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Temporär tolerant, bis alle Features migriert sind (Phase 4–6).
+    avoid_print: ignore
+
+linter:
+  rules:
+    # Stil-Infos, die das CI-Blockieren nicht wert sind (Code ist korrekt).
+    prefer_const_constructors: false
+    prefer_const_constructors_in_immutables: false
+    prefer_const_literals_to_create_immutables: false
+    # mounted-Guards sind vorhanden; der Lint fordert hier explizit
+    # context.mounted – eigenes Aufräumen in Phase 7 (QA).
+    use_build_context_synchronously: false

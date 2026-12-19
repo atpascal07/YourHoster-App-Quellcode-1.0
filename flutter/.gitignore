@@ -1,0 +1,9 @@
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+metadata
+pubspec.lock
+# Für Apps committen wir pubspec.lock – aber in diesem Repo belassen wir es
+# unversioniert, bis der Release-Build in Phase 8 steht.
