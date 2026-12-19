@@ -345,7 +345,7 @@ class _WelcomeCard extends StatelessWidget {
               AdaptiveButton(
               onPressed: onHide,
               label: 'Ausblenden',
-              style: AdaptiveButtonStyle.tinted,
+              style: AdaptiveButtonStyle.glass,
             ),
             ],
           ),

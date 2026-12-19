@@ -596,6 +596,7 @@ class _TeamTicketScreenState extends ConsumerState<TeamTicketScreen> {
             ),
             const SizedBox(height: 8),
             AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _sending ? null : _send,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.send, size: 18), const SizedBox(width: 6), Text(_sending ? 'Sendet …' : 'Senden')]),
             ),

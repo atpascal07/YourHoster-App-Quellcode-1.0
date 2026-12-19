@@ -126,6 +126,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                     const SizedBox(height: 10),
                     if (blockers.contains('billing'))
                       AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () =>
                             context.push('/account/address'),
               label: 'Rechnungsadresse eintragen',
@@ -133,6 +134,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                     if (blockers.contains('verify')) ...[
                       const SizedBox(height: 6),
                       AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () async {
                           try {
                             final r = await ref
@@ -178,6 +180,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                     ),
                     const SizedBox(height: 12),
                     AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () => context.push(
                           '/shop/plan/${test['plan']}?test=1'),
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.rocket_launch, size: 18), const SizedBox(width: 6), const Text('Testserver starten')]),
@@ -274,6 +277,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: blockers.isNotEmpty ||
                                     (p['free'] == true &&
                                         freeLeft < 1) ||
@@ -702,6 +706,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                           ),
                         ),
                         AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _checkCoupon,
               label: 'Prüfen',
             ),
@@ -754,6 +759,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                   ],
                   const SizedBox(height: 8),
                   AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _busy ? null : _submit,
               child: Text(_busy
                         ? 'Bestellt …'
@@ -903,6 +909,7 @@ class _ChangePlanScreenState extends ConsumerState<ChangePlanScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () async {
                               final r = await askDialog(
                                 context,

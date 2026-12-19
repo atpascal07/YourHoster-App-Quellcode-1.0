@@ -220,7 +220,7 @@ class _ModsScreenState extends ConsumerState<ModsScreen> {
                           trailing: AdaptiveButton(
               onPressed: () => _install('${m['id']}'),
               label: 'Installieren',
-              style: AdaptiveButtonStyle.tinted,
+              style: AdaptiveButtonStyle.glass,
               minSize: const Size(0, 34),
               padding: const EdgeInsets.symmetric(
                                   horizontal: 12),
@@ -258,6 +258,7 @@ class _ModsScreenState extends ConsumerState<ModsScreen> {
                           ),
                           trailing: m['removable'] == true
                               ? AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () => _remove(m['id']),
               label: 'Entfernen',
             )
@@ -518,6 +519,7 @@ class _PageScreenState extends ConsumerState<PageScreen> {
                     ),
                     const SizedBox(height: 12),
                     AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () => openExternal(url),
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.open_in_new, size: 18), const SizedBox(width: 6), const Text('Seite öffnen')]),
             ),
@@ -526,6 +528,7 @@ class _PageScreenState extends ConsumerState<PageScreen> {
                       children: [
                         Expanded(
                           child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () => _copy(url),
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.copy, size: 18), const SizedBox(width: 6), const Text('Link kopieren')]),
             ),
@@ -533,6 +536,7 @@ class _PageScreenState extends ConsumerState<PageScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () =>
                                 _copy('${_d['widget'] ?? ''}'),
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.copy, size: 18), const SizedBox(width: 6), const Text('Widget-Link')]),
@@ -630,6 +634,7 @@ class _PageScreenState extends ConsumerState<PageScreen> {
                   ),
                   const SizedBox(height: 14),
                   AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _saving ? null : _save,
               child: Text(_saving ? 'Speichert …' : 'Speichern'),
             ),

@@ -234,7 +234,7 @@ class FailureView extends StatelessWidget {
             AdaptiveButton(
               onPressed: retry,
               label: 'Nochmal versuchen',
-              style: AdaptiveButtonStyle.tinted,
+              style: AdaptiveButtonStyle.glass,
             ),
           ],
         ),
@@ -488,10 +488,12 @@ class _AskDialogState extends State<_AskDialog> {
       ),
       actions: [
         AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _busy ? null : () => Navigator.of(context).pop(null),
               label: 'Abbrechen',
             ),
         AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _busy ? null : _submit,
               color: BrandColors.error,
               child: Text(widget.button,

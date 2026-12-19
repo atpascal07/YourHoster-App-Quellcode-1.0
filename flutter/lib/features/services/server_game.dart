@@ -130,7 +130,7 @@ class _PlayersScreenState extends ConsumerState<PlayersScreen> {
                         trailing: (can && action != null)
                             ? AdaptiveButton.child(
               onPressed: () => _act(action, '$n'),
-              style: AdaptiveButtonStyle.tinted,
+              style: AdaptiveButtonStyle.glass,
               minSize: const Size(0, 34),
               padding: const EdgeInsets.symmetric(
                                       horizontal: 12),
@@ -196,6 +196,7 @@ class _PlayersScreenState extends ConsumerState<PlayersScreen> {
             if (can) ...[
               const SizedBox(height: 12),
               AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _manage,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Spieler verwalten')]),
             ),
@@ -411,6 +412,7 @@ class _SchedulesScreenState extends ConsumerState<SchedulesScreen> {
                 style: TextStyle(color: BrandColors.muted)),
             const SizedBox(height: 14),
             AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _create,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Zeitplan hinzufügen')]),
             ),
@@ -620,6 +622,7 @@ class _PropertiesScreenState extends ConsumerState<PropertiesScreen> {
                     }),
                   const SizedBox(height: 6),
                   AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _saving ? null : _save,
               child: Text(_saving ? 'Speichert …' : 'Speichern'),
             ),
@@ -784,6 +787,7 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
                     ),
                     const SizedBox(height: 12),
                     AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _changeVersion,
               label: 'Version wechseln',
             ),
@@ -818,7 +822,7 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
                     AdaptiveButton(
               onPressed: _changeGame,
               label: 'Anderes Spiel',
-              style: AdaptiveButtonStyle.tinted,
+              style: AdaptiveButtonStyle.glass,
             ),
                     const SizedBox(height: 8),
                     Text(

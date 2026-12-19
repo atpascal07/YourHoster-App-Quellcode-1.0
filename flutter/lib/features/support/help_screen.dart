@@ -217,7 +217,7 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
               AdaptiveButton(
               onPressed: () => context.push('/support/ticket-new'),
               label: 'Ticket erstellen',
-              style: AdaptiveButtonStyle.tinted,
+              style: AdaptiveButtonStyle.glass,
             ),
             ]
             else
@@ -369,6 +369,7 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
                   style: TextStyle(color: BrandColors.muted))),
           const SizedBox(height: 8),
           AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () => context.push('/support/ticket-new'),
               label: 'Ticket erstellen',
             ),

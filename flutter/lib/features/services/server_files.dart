@@ -213,6 +213,7 @@ class _BackupsScreenState extends ConsumerState<BackupsScreen> {
                             ),
                             const SizedBox(height: 12),
                             AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _items.length >= _limit ? null : _create,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Backup erstellen')]),
             ),
@@ -395,6 +396,7 @@ class _DatabasesScreenState extends ConsumerState<DatabasesScreen> {
                     ),
                   ),
                   AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _items.length >= _limit ? null : _create,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Anlegen')]),
             ),
@@ -845,6 +847,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                 style: TextStyle(color: BrandColors.muted)),
             const SizedBox(height: 14),
             AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _invite,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.person_add_alt, size: 18), const SizedBox(width: 6), const Text('Jemanden einladen')]),
             ),

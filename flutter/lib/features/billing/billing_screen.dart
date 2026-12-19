@@ -147,6 +147,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                       children: [
                         Expanded(
                           child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () =>
                                 context.push('/billing/wallet'),
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Aufladen')]),
@@ -155,6 +156,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () =>
                                 context.push('/billing/wallet'),
               label: 'Gutscheine & Freunde',
@@ -316,6 +318,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               SizedBox(
                 width: double.infinity,
                 child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () => context.push('/billing/manage/${s['id']}'),
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.settings, size: 18), const SizedBox(width: 6), Text(s['test'] == true
                       ? 'Server behalten'
@@ -328,6 +331,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               SizedBox(
                 width: double.infinity,
                 child: AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _payMissing,
               label: 'Zahlung prüfen',
             ),
@@ -344,6 +348,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               SizedBox(
                 width: double.infinity,
                 child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () async {
                     try {
                       final r = await ref.read(apiClientProvider).post(
@@ -657,6 +662,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                     children: [
                       Expanded(
                         child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () async {
                             await Clipboard.setData(ClipboardData(
                                 text: '${refInfo['link'] ?? ''}'));
@@ -670,6 +676,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () async {
                             await Clipboard.setData(ClipboardData(
                                 text: '${refInfo['link'] ?? ''}'));
@@ -1016,6 +1023,7 @@ class _ManageScreenState extends ConsumerState<ManageScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () async {
                           final r = await askDialog(
                             context,

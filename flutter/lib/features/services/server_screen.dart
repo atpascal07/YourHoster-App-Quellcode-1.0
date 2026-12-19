@@ -232,6 +232,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
         children: [
           Expanded(
             child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _powerBusy || running ? null : () => _power('start'),
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.play_arrow, size: 18), const SizedBox(width: 6), const Text('Start')]),
             ),
@@ -240,13 +241,14 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
           Expanded(
             child: AdaptiveButton.child(
               onPressed: _powerBusy ? null : () => _power('restart'),
-              style: AdaptiveButtonStyle.tinted,
+              style: AdaptiveButtonStyle.glass,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.refresh, size: 18), const SizedBox(width: 6), const Text('Neustart')]),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _powerBusy ? null : () => _power('stop'),
               color: BrandColors.error,
               child: Row(mainAxisSize: MainAxisSize.min, children: [

@@ -234,6 +234,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
             if (_servers.isEmpty) ...[
               const SizedBox(height: 12),
               AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _order,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.rocket_launch_outlined, size: 18), const SizedBox(width: 6), const Text('Server bestellen')]),
             ),

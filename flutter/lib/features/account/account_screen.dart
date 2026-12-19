@@ -553,12 +553,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _uploadAvatar,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Bild wählen')]),
             ),
                         if (localAvatar) ...[
                           const SizedBox(height: 8),
                           AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _removeAvatar,
               label: 'Bild entfernen',
               textColor: BrandColors.error,
@@ -593,6 +595,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             fontSize: 12, color: BrandColors.muted)),
                     const SizedBox(height: 10),
                     AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _verify,
               label: 'Link nochmal senden',
             ),
@@ -643,6 +646,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   const SizedBox(height: 8),
                   AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _saving ? null : _save,
               child: Text(_saving ? 'Speichert …' : 'Speichern'),
             ),
@@ -866,6 +870,7 @@ class _AddressScreenState extends ConsumerState<AddressScreen> {
                             'UID-Nummer (optional, z. B. ATU12345678)')),
                 const SizedBox(height: 16),
                 AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _saving ? null : _save,
               child: Text(_saving ? 'Speichert …' : 'Speichern'),
             ),
@@ -1026,6 +1031,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                   ),
                   if (uri.isNotEmpty)
                     AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () => openExternal(uri),
               label: 'In Authenticator-App öffnen',
             ),
@@ -1048,10 +1054,12 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
             ),
             actions: [
               AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: busy ? null : () => Navigator.of(ctx).pop(),
               label: 'Abbrechen',
             ),
               AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: busy
                     ? null
                     : () async {
@@ -1501,6 +1509,7 @@ class _TokensScreenState extends ConsumerState<TokensScreen> {
                 style: TextStyle(color: BrandColors.muted)),
             const SizedBox(height: 14),
             AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _create,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('API-Token erstellen')]),
             ),
@@ -1695,6 +1704,7 @@ class _IdeasScreenState extends ConsumerState<IdeasScreen> {
                 style: TextStyle(color: BrandColors.muted)),
             const SizedBox(height: 14),
             AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _create,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Idee vorschlagen')]),
             ),

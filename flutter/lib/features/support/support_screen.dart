@@ -123,6 +123,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                           'schreib uns.',
                     ),
                     AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _newTicket,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Ticket erstellen')]),
             ),
@@ -434,6 +435,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                             children: [
                               Expanded(
                                 child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () => _rate(true),
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.thumb_up, size: 18), const SizedBox(width: 6), const Text('Ja')]),
             ),
@@ -441,6 +443,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: () => _rate(false),
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.thumb_down, size: 18), const SizedBox(width: 6), const Text('Nein')]),
             ),
@@ -465,6 +468,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                   ],
                   const SizedBox(height: 14),
                   AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _close,
               child: Text(closed
                         ? 'Ticket wieder öffnen'
@@ -695,6 +699,7 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
           ),
           const SizedBox(height: 16),
           AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _sending ? null : _send,
               child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.send, size: 18), const SizedBox(width: 6), Text(_sending ? 'Sendet …' : 'Absenden')]),
             ),
