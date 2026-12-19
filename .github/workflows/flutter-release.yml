@@ -142,14 +142,22 @@ jobs:
         working-directory: flutter
         run: flutter build ios --release --no-codesign
 
-      # Unsignedes IPA (wie der Ionic-AltStore-Workflow) – AltStore re-signiert
-      # es mit der Apple-ID des Nutzers. Runner.app allein lässt sich nicht
-      # über AltStore installieren, ein .ipa ist nötig.
+      # Unsignedes IPA für AltStore – mit Ad-hoc-Signatur auf Frameworks und
+      # App-Shell: AltStores ldid scheitert sonst an komplett unsigneden
+      # Flutter-Frameworks (ldid.cpp(1461) _assert, siehe DonutWare/Fladder#36).
+      # AltStore ersetzt die Ad-hoc-Signatur danach durch die Apple-ID-Signatur.
       - name: IPA für AltStore packen
         working-directory: flutter
         run: |
           mkdir -p build/Payload
           cp -R build/ios/iphoneos/Runner.app build/Payload/
+          rm -rf build/Payload/Runner.app/_CodeSignature
+          rm -rf build/Payload/Runner.app/Frameworks/*/_CodeSignature
+          for fw in build/Payload/Runner.app/Frameworks/*; do
+            [ -e "$fw" ] || continue
+            codesign -s - -f "$fw"
+          done
+          codesign -s - -f build/Payload/Runner.app
           cd build && zip -qry YourHoster.ipa Payload
 
       - uses: actions/upload-artifact@v4
