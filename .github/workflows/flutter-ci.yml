@@ -41,33 +41,13 @@ jobs:
       - name: Dependencies
         run: flutter pub get
 
-      # Ausgabe zusätzlich als Step-Summary + GitHub-Annotations,
-      # damit die Fehler auch ohne Log-Download lesbar sind.
       - name: Analyze
         run: |
-          set -o pipefail
           flutter analyze > analyze.txt 2>&1 || status=$?
           cat analyze.txt
-          {
-            echo "### flutter analyze"
-            echo '```'
-            cat analyze.txt
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
           if [ "${status:-0}" != "0" ]; then
-            grep -E ' • ' analyze.txt | head -30 | while IFS= read -r line; do
-              sev=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*//; s/ • .*//')
-              rest=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*(error|warning|info) • //')
-              loc=$(printf '%s' "$rest" | grep -oE '[^ •]+\.dart:[0-9]+:[0-9]+' | head -1)
-              if [ -n "$loc" ]; then
-                file=${loc%%:*}
-                lncol=${loc#*:}
-                ln=${lncol%%:*}
-                col=${lncol##*:}
-                echo "::error file=$file,line=$ln,col=$col::[$sev] $rest"
-              else
-                echo "::error::[$sev] $rest"
-              fi
+            head -40 analyze.txt | while IFS= read -r line; do
+              echo "::error::[analyze] $line"
             done
             exit "$status"
           fi
@@ -76,15 +56,42 @@ jobs:
         run: |
           flutter test --reporter expanded > test.txt 2>&1 || status=$?
           tail -c 30000 test.txt
-          {
-            echo "### flutter test"
-            echo '```'
-            tail -c 60000 test.txt
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
           if [ "${status:-0}" != "0" ]; then
             grep -E '\[E\]|FAILED|Expected:|Actual:|Error:' test.txt | head -40 | while IFS= read -r line; do
-              echo "::error::[flutter test] $line"
+              echo "::error::[test] $line"
             done || true
             exit "$status"
+          fi
+
+      # Bei Fehlern den vollständigen Output als PR-Kommentar publizieren,
+      # damit er auch ohne Log-Download lesbar ist.
+      - name: Fehlerbericht
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "### Flutter CI – Fehlerbericht (\`${GITHUB_SHA::7}\`)"
+            echo
+            echo "<details><summary>flutter analyze</summary>"
+            echo
+            echo '```'
+            cat analyze.txt 2>/dev/null || echo "(nicht erzeugt)"
+            echo '```'
+            echo "</details>"
+            echo
+            echo "<details><summary>flutter test</summary>"
+            echo
+            echo '```'
+            tail -c 30000 test.txt 2>/dev/null || echo "(nicht erzeugt oder nicht erreicht)"
+            echo '```'
+            echo "</details>"
+          } > /tmp/report.md
+          pr="${{ github.event.pull_request.number }}"
+          if [ -z "$pr" ]; then
+            pr=$(gh pr list --state all --limit 20 --json number,headRefName \
+              --jq ".[] | select(.headRefName==\"$GITHUB_REF_NAME\") | .number" | head -1)
+          fi
+          if [ -n "$pr" ]; then
+            gh pr comment "$pr" --body-file /tmp/report.md || true
           fi
