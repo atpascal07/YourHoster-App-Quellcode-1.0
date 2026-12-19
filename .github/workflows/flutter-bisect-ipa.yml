@@ -85,6 +85,17 @@ jobs:
           codesign -s - -f build/Payload/Runner.app
           cd build && zip -qry "YourHoster-${VARIANT}.ipa" Payload
 
+      # Bei Fehlern das vollständige Build-Log als Artefakt sichern – die
+      # Artefakt-API ist erreichbar, die Log-API nicht.
+      - name: Build-Log als Artefakt sichern
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bisect-log-${{ inputs.variant }}
+          path: /tmp/bisect.log
+          if-no-files-found: warn
+          retention-days: 5
+
       # Bei Fehlern die relevanten Logzeilen als Annotationen publizieren,
       # damit sie ohne Log-Download lesbar sind (Logs liegen hinter
       # nicht erreichbaren Hosts).
