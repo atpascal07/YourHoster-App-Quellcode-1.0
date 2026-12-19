@@ -247,7 +247,7 @@ class FailureView extends StatelessWidget {
 Future<void> showToast(BuildContext context, String msg,
     {bool error = false}) async {
   // Plattformnativ: iOS-Banner bzw. Material-SnackBar (adaptive_platform_ui).
-  await AdaptiveSnackBar.show(
+  AdaptiveSnackBar.show(
     context,
     message: msg,
     type: error ? AdaptiveSnackBarType.error : AdaptiveSnackBarType.info,
@@ -493,9 +493,9 @@ class _AskDialogState extends State<_AskDialog> {
             ),
         AdaptiveButton.child(
               onPressed: _busy ? null : _submit,
-              child: Text(widget.button),
               color: BrandColors.error,
-              textColor: Colors.white,
+              child: Text(widget.button,
+                  style: const TextStyle(color: Colors.white)),
             ),
       ],
     );

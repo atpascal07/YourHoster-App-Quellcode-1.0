@@ -1,3 +1,4 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -247,9 +248,12 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
           Expanded(
             child: AdaptiveButton.child(
               onPressed: _powerBusy ? null : () => _power('stop'),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.power_settings_new, size: 18), const SizedBox(width: 6), const Text('Stopp')]),
               color: BrandColors.error,
-              textColor: Colors.white,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.power_settings_new, size: 18),
+                const SizedBox(width: 6),
+                const Text('Stopp', style: TextStyle(color: Colors.white)),
+              ]),
             ),
           ),
         ],
