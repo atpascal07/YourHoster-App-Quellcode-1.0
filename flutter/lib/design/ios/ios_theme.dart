@@ -14,10 +14,6 @@ CupertinoThemeData buildIosCupertinoTheme(Brightness brightness) {
   return CupertinoThemeData(
     brightness: brightness,
     primaryColor: BrandColors.accentText,
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-    }),
     scaffoldBackgroundColor:
         isDark ? BrandColors.background : const Color(0xFFF2F2F7),
     barBackgroundColor: CupertinoColors.systemBackground.withValues(
@@ -39,6 +35,10 @@ ThemeData buildIosMaterialTheme(Brightness brightness) {
     error: BrandColors.error,
   );
   return ThemeData(
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+    }),
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,

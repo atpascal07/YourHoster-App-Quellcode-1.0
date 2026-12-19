@@ -122,7 +122,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     final unread = d['unread'] == true;
     final servers = (d['servers'] as List?)?.whereType<Map>() ?? const [];
     final welcome = d['welcome'] as Map?;
-    final hints = (d['hints'] as List?)?.whereType<Map>() ?? const [];
+    final hints = (d['hints'] as List?)?.whereType<Map>().toList() ?? const <Map>[];
     final news = d['news'] as Map?;
 
     return RefreshIndicator(
@@ -309,7 +309,7 @@ class _WelcomeCard extends StatelessWidget {
     final theme = Theme.of(context);
     final done = (welcome['done'] as num?)?.toInt() ?? 0;
     final total = (welcome['total'] as num?)?.toInt() ?? 1;
-    final steps = (welcome['steps'] as List?)?.whereType<Map>() ?? const [];
+    final steps = (welcome['steps'] as List?)?.whereType<Map>().toList() ?? const <Map>[];
     final progress = total == 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
 
     return _Card(
@@ -353,7 +353,7 @@ class _WelcomeCard extends StatelessWidget {
             child: LinearProgressIndicator(value: progress, minHeight: 8),
           ),
           const SizedBox(height: 8),
-          for (final (i, st) in steps.indexed)
+          for (final st in steps)
             ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
@@ -455,7 +455,7 @@ class _HintsCard extends ConsumerWidget {
               ],
             ),
           ),
-          for (final (i, h) in hints.indexed)
+          for (final h in hints)
             ListTile(
               dense: true,
               leading: Icon(

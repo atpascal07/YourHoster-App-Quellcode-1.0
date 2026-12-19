@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -28,32 +29,28 @@ class AppShell extends StatelessWidget {
     final items = [
       if (isIOS) ...[
         const BottomNavigationBarItem(
-          icon: Icon(CupertinoIcons.home),
-          activeIcon: Icon(CupertinoIcons.home, color: BrandColors.accentText),
+          icon: CupertinoIcons.home,
+          activeIcon: CupertinoIcons.home,
           label: 'Übersicht',
         ),
         const BottomNavigationBarItem(
-          icon: Icon(CupertinoIcons.layers_alt),
-          activeIcon:
-              Icon(CupertinoIcons.layers_alt, color: BrandColors.accentText),
+          icon: CupertinoIcons.layers_alt,
+          activeIcon: CupertinoIcons.layers_alt,
           label: 'Dienste',
         ),
         const BottomNavigationBarItem(
-          icon: Icon(CupertinoIcons.question_circle),
-          activeIcon:
-              Icon(CupertinoIcons.question_circle, color: BrandColors.accentText),
+          icon: CupertinoIcons.question_circle,
+          activeIcon: CupertinoIcons.question_circle,
           label: 'Support',
         ),
         const BottomNavigationBarItem(
-          icon: Icon(CupertinoIcons.creditcard),
-          activeIcon:
-              Icon(CupertinoIcons.creditcard, color: BrandColors.accentText),
+          icon: CupertinoIcons.creditcard,
+          activeIcon: CupertinoIcons.creditcard,
           label: 'Finanzen',
         ),
         const BottomNavigationBarItem(
-          icon: Icon(CupertinoIcons.person_circle),
-          activeIcon:
-              Icon(CupertinoIcons.person_circle, color: BrandColors.accentText),
+          icon: CupertinoIcons.person_circle,
+          activeIcon: CupertinoIcons.person_circle,
           label: 'Konto',
         ),
       ],
