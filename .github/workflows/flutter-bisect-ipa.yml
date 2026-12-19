@@ -1,0 +1,91 @@
+# Diagnose: Bisect-IPAs zur Eingrenzung des iOS-Startcrashs.
+# Variante "full-dart":    Unsere komplette pubspec (alle Pakete/Plugins,
+#                          inkl. adaptive_platform_ui) + Pipeline des
+#                          Release-Workflows, aber der generierte Zähler-Code
+#                          als main.dart (unser lib/ wird nicht erreicht).
+#                          → Testet: Pakete/Plugins/Pipeline OHNE unsere App-Logik.
+# Variante "package-only": Nur adaptive_platform_ui + Minimal-App mit
+#                          AdaptiveApp() + gleiche Pipeline.
+#                          → Testet: allein das Glass-Paket.
+name: Flutter Bisect IPA (Diagnose)
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Welche Variante bauen"
+        required: true
+        type: choice
+        options:
+          - full-dart
+          - package-only
+jobs:
+  bisect:
+    name: IPA ${{ inputs.variant }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Variante bauen und als IPA packen
+        env:
+          VARIANT: ${{ inputs.variant }}
+        run: |
+          set -e
+          flutter create --org at.yourhoster --project-name yourhoster_bisect /tmp/yh_bisect
+          cd /tmp/yh_bisect
+          if [ "$VARIANT" = "full-dart" ]; then
+            # Komplette pubspec + Assets/Icons des echten Projekts;
+            # main.dart bleibt der generierte Beispielcode (kein Import unseres lib/).
+            cp "$GITHUB_WORKSPACE/flutter/pubspec.yaml" .
+            mkdir -p assets icons
+            cp -r "$GITHUB_WORKSPACE/flutter/assets/." assets/
+            cp -r "$GITHUB_WORKSPACE/flutter/icons/." icons/
+          else
+            # Nur das Glass-Paket ergänzen + Minimal-App auf AdaptiveApp-Basis.
+            sed -i '' 's/^dependencies:$/dependencies:\n  adaptive_platform_ui: ^1.0.2/' pubspec.yaml
+            cat > lib/main.dart <<'DART'
+          import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
+          import 'package:flutter/material.dart';
+
+          void main() => runApp(
+                const AdaptiveApp(
+                  home: Scaffold(body: Center(child: Text('glass'))),
+                ),
+              );
+          DART
+          fi
+          flutter pub get
+          # Pipeline identisch zum Release-Workflow:
+          for f in ios/Runner.xcodeproj/project.pbxproj; do
+            [ -f "$f" ] || continue
+            sed -i '' -E 's/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/PRODUCT_BUNDLE_IDENTIFIER = at.yourhoster.app;/g' "$f"
+          done
+          if [ -f ios/Podfile ]; then
+            sed -i '' -E "s/^platform :ios, '[^']+'/platform :ios, '15.0'/" ios/Podfile
+          fi
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Your Hoster'" ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName 'Your Hoster'" ios/Runner/Info.plist
+          if grep -q "flutter_launcher_icons" pubspec.yaml; then
+            dart run flutter_launcher_icons
+          fi
+          flutter build ios --release --no-codesign
+          mkdir -p build/Payload
+          cp -R build/ios/iphoneos/Runner.app build/Payload/
+          rm -rf build/Payload/Runner.app/_CodeSignature
+          rm -rf build/Payload/Runner.app/Frameworks/*/_CodeSignature
+          for fw in build/Payload/Runner.app/Frameworks/*; do
+            [ -e "$fw" ] || continue
+            codesign -s - -f "$fw"
+          done
+          codesign -s - -f build/Payload/Runner.app
+          cd build && zip -qry "YourHoster-${VARIANT}.ipa" Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa-${{ inputs.variant }}
+          path: /tmp/yh_bisect/build/YourHoster-${{ inputs.variant }}.ipa
+          if-no-files-found: error
