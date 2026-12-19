@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_error.dart';
 import '../../core/config.dart';
+import '../../core/models/user.dart';
 import '../../core/providers.dart';
 import '../../core/utils/external.dart';
 import '../../design/shared/app_colors.dart';
@@ -529,7 +530,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         : null,
                     child: avatar.isEmpty
                         ? Text(
-                            '${(_d['name'] ?? '?').toString().substring(0, 2).toUpperCase()}',
+                            (_d['name'] ?? '?')
+                                .toString()
+                                .substring(0, 2)
+                                .toUpperCase(),
                             style: const TextStyle(fontSize: 22))
                         : null,
                   ),
