@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart'; // ignore: deprecated_member_use
+import 'package:material_ui/material_ui.dart';
 
 import '../shared/app_colors.dart';
 
