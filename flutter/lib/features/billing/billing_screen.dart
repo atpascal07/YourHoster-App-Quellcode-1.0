@@ -1092,6 +1092,19 @@ class _ManageScreenState extends ConsumerState<ManageScreen> {
                 ),
               ),
             ],
+            if (!cancelled && payment != 'test') ...[
+              const SectionTitle('Paket'),
+              CardBox(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(Icons.layers_outlined, size: 20),
+                  title: const Text('Paket wechseln',
+                      style: TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/billing/change/$id'),
+                ),
+              ),
+            ],
             if (d['can_cancel'] == true) ...[
               const SectionTitle('Kündigen'),
               CardBox(

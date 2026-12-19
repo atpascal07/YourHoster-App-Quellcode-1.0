@@ -14,7 +14,10 @@ import '../features/services/server_page_mods.dart';
 import '../features/services/server_screen.dart';
 import '../features/services/services_screen.dart';
 import '../features/shell/app_shell.dart';
+import '../features/support/help_screen.dart';
 import '../features/support/support_screen.dart';
+import '../features/shop/shop_screen.dart';
+import '../features/team/team_screen.dart';
 
 /// Router mit 5 Tabs (StatefulShell) + Push-Stack pro Tab.
 ///
@@ -55,13 +58,36 @@ final routerProvider = Provider<GoRouter>((ref) {
       // (Shop, Ticket-Erstellung) – werden in Phase 4 ersetzt.
       GoRoute(
         path: '/soon/team',
-        builder: (context, state) =>
-            const MigrationPlaceholder(title: 'Team-Modus', phase: 4),
+        builder: (context, state) => const TeamScreen(),
+        routes: [
+          GoRoute(
+            path: 'tickets',
+            builder: (context, state) => const TeamTicketsScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => TeamTicketScreen(
+                  ticketId: int.parse(state.pathParameters['id']!),
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'servers',
+            builder: (context, state) => const TeamServersScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: '/soon/shop',
-        builder: (context, state) =>
-            const MigrationPlaceholder(title: 'Shop', phase: 4),
+        builder: (context, state) => const ShopScreen(),
+      ),
+      GoRoute(
+        path: '/shop/plan/:id',
+        builder: (context, state) => PlanScreen(
+          planId: int.parse(state.pathParameters['id']!),
+          test: state.uri.queryParameters['test'] == '1',
+        ),
       ),
       GoRoute(
         path: '/soon/ticket-new',
@@ -189,8 +215,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
             GoRoute(
               path: '/support/help',
-              builder: (context, state) =>
-                  const MigrationPlaceholder(title: 'Hilfe-Center', phase: 4),
+              builder: (context, state) => const HelpScreen(),
+            ),
+            GoRoute(
+              path: '/support/help/:id',
+              builder: (context, state) => ArticleScreen(
+                articleId: int.parse(state.pathParameters['id']!),
+              ),
             ),
           ]),
           StatefulShellBranch(routes: [
@@ -205,6 +236,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(
               path: '/billing/manage/:id',
               builder: (context, state) => ManageScreen(
+                subId: int.parse(state.pathParameters['id']!),
+              ),
+            ),
+            GoRoute(
+              path: '/billing/change/:id',
+              builder: (context, state) => ChangePlanScreen(
                 subId: int.parse(state.pathParameters['id']!),
               ),
             ),
@@ -240,8 +277,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
             GoRoute(
               path: '/account/changelog',
-              builder: (context, state) => const MigrationPlaceholder(
-                  title: 'Neuigkeiten', phase: 4),
+              builder: (context, state) => const ChangelogScreen(),
             ),
           ]),
         ],
