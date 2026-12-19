@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/account/account_screen.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/login_screen.dart';
 import '../features/overview/overview_screen.dart';
@@ -52,6 +53,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Übergangs-Platzhalter für noch nicht migrierte Push-Screens
       // (Shop, Ticket-Erstellung) – werden in Phase 4 ersetzt.
+      GoRoute(
+        path: '/soon/team',
+        builder: (context, state) =>
+            const MigrationPlaceholder(title: 'Team-Modus', phase: 4),
+      ),
       GoRoute(
         path: '/soon/shop',
         builder: (context, state) =>
@@ -206,8 +212,36 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/account',
-              builder: (context, state) =>
-                  const MigrationPlaceholder(title: 'Konto', phase: 4),
+              builder: (context, state) => const AccountScreen(),
+            ),
+            GoRoute(
+              path: '/account/profile',
+              builder: (context, state) => const ProfileScreen(),
+            ),
+            GoRoute(
+              path: '/account/address',
+              builder: (context, state) => const AddressScreen(),
+            ),
+            GoRoute(
+              path: '/account/security',
+              builder: (context, state) => const SecurityScreen(),
+            ),
+            GoRoute(
+              path: '/account/tokens',
+              builder: (context, state) => const TokensScreen(),
+            ),
+            GoRoute(
+              path: '/account/ideas',
+              builder: (context, state) => const IdeasScreen(),
+            ),
+            GoRoute(
+              path: '/account/notifications',
+              builder: (context, state) => const NotificationsScreen(),
+            ),
+            GoRoute(
+              path: '/account/changelog',
+              builder: (context, state) => const MigrationPlaceholder(
+                  title: 'Neuigkeiten', phase: 4),
             ),
           ]),
         ],
