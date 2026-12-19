@@ -85,6 +85,21 @@ jobs:
           codesign -s - -f build/Payload/Runner.app
           cd build && zip -qry "YourHoster-${VARIANT}.ipa" Payload
 
+      # Diagnose: Flutter maskiert xcodebuild-Fehler hinter dem generischen
+      # "Development Team"-Block (xcresult-Parsing, flutter/flutter#152989).
+      # Bei Fehlschlag also direktes xcodebuild starten – dessen Roh-Output
+      # landet in /tmp/bisect.log und wird unten als Annotation publiziert.
+      - name: Diagnose – Roh-Fehler via direktes xcodebuild
+        if: failure()
+        run: |
+          cd "${{ env.WORK_DIR }}"
+          flutter build ios --config-only --release 2>&1 | tee -a /tmp/bisect.log | tail -3
+          (cd ios && pod install 2>&1 | tee -a /tmp/bisect.log | tail -3)
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
+            build 2>&1 | tee -a /tmp/bisect.log | tail -40
+
       # Bei Fehlern das vollständige Build-Log als Artefakt sichern – die
       # Artefakt-API ist erreichbar, die Log-API nicht.
       - name: Build-Log als Artefakt sichern
