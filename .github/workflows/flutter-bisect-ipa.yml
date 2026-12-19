@@ -43,12 +43,28 @@ jobs:
           flutter create --org at.yourhoster --project-name yourhoster_bisect /tmp/yh_bisect
           cd /tmp/yh_bisect
           if [ "$VARIANT" = "full-dart" ]; then
-            # Komplette pubspec + Assets/Icons des echten Projekts;
-            # main.dart bleibt der generierte Beispielcode (kein Import unseres lib/).
+            # Komplette pubspec + Assets/Icons des echten Projekts.
+            # Achtung: das flutter-create-Template-main.dart nutzt
+            # Dot-Shorthands (Dart-3.10-Experiment); unsere pubspec mit
+            # sdk >=3.4 erlaubt die Sprachversion nicht → kernel_snapshot-
+            # Fehler, den Flutter als "Development Team"-Block maskiert.
+            # Deshalb ein experimentfreier main.dart (ohne unser lib/ –
+            # getestet wird die komplette Paket-/Asset-Basis).
             cp "$GITHUB_WORKSPACE/flutter/pubspec.yaml" .
             mkdir -p assets icons
             cp -r "$GITHUB_WORKSPACE/flutter/assets/." assets/
             cp -r "$GITHUB_WORKSPACE/flutter/icons/." icons/
+            cat > lib/main.dart <<'DART'
+          import 'package:flutter/material.dart';
+
+          void main() {
+            runApp(const MaterialApp(
+              home: Scaffold(
+                body: Center(child: Text('bisect full-dart')),
+              ),
+            ));
+          }
+          DART
           else
             # Nur das Glass-Paket ergänzen + Minimal-App auf AdaptiveApp-Basis.
             sed -i '' 's/^dependencies:$/dependencies:\n  adaptive_platform_ui: ^1.0.2/' pubspec.yaml
