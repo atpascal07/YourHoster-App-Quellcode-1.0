@@ -18,6 +18,10 @@ on:
         options:
           - full-dart
           - package-only
+# Berechtigung, damit das Diagnose-Log in den Branch diag/bisect-log
+# gepusht werden kann (api.github.com ist lesbar, Log-Hosts nicht).
+permissions:
+  contents: write
 jobs:
   bisect:
     name: IPA ${{ inputs.variant }}
@@ -113,20 +117,34 @@ jobs:
           if-no-files-found: warn
           retention-days: 5
 
-      # Bei Fehlern die relevanten Logzeilen als Annotationen publizieren,
-      # damit sie ohne Log-Download lesbar sind (Logs liegen hinter
-      # nicht erreichbaren Hosts).
-      - name: Fehlerbericht (Annotationen)
+      # Bei Fehlern: (a) Log-Ende als Annotation – nur Bash-Builtins, damit
+      # macOS-BSD-tr/awk nicht den Exit-Code zerstören; (b) das vollständige
+      # Log in den Branch diag/bisect-log pushen, der per api.github.com
+      # gelesen werden kann (Log-/Artefakt-Hosts sind nicht erreichbar).
+      - name: Fehlerbericht (Annotationen + Log-Push)
         if: failure()
         run: |
+          set +e
           if [ -f /tmp/bisect.log ]; then
-            msg=$(tail -c 580 /tmp/bisect.log | tr '\r\n' '  ')
+            echo "=== RUN ${{ github.run_id }} variant=${{ inputs.variant }} ===" >> /tmp/bisect.log
+            msg=$(tail -c 580 /tmp/bisect.log)
+            msg=${msg//$'\r'/ }
+            msg=${msg//$'\n'/ }
             echo "::error::[bisect] LOGENDE(580B): $msg"
-            tail -4 /tmp/bisect.log | tr -d '\r' \
-              | awk '{ print "::error::[bisect:ende-" NR "] " $0 }'
           else
-            echo "::error::[bisect] Logdatei fehlt – Fehler vor dem tee"
+            echo "::error::[bisect] Logdatei fehlt"
           fi
+          if [ -f /tmp/bisect.log ]; then
+            cd "$GITHUB_WORKSPACE" || exit 0
+            git config user.name "bisect-diag"
+            git config user.email "bisect-diag@users.noreply.github.com"
+            git checkout -B diag/bisect-log
+            cp /tmp/bisect.log "./bisect-diag-${{ inputs.variant }}.log"
+            git add "./bisect-diag-${{ inputs.variant }}.log"
+            git commit -m "Diagnose-Log ${{ inputs.variant }} Run ${{ github.run_id }}" || true
+            git push --force origin diag/bisect-log || echo "::error::[bisect] Log-Push fehlgeschlagen"
+          fi
+          exit 0
 
       - uses: actions/upload-artifact@v4
         with:
