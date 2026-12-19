@@ -206,7 +206,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
 }
 
 Widget ticketPill(String status, String label) =>
-    SupportScreen._ticketPill(status, label);
+    _SupportScreenState._ticketPill(status, label);
 
 // ---------------------------------------------------------------------------
 // Ticket-Detail – `GET /tickets/{id}`, `/reply`, `/rate`, `/close`
