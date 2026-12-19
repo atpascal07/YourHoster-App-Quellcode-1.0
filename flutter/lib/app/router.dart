@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/login_screen.dart';
 import '../features/overview/overview_screen.dart';
+import '../features/billing/billing_screen.dart';
 import '../features/services/console_screen.dart';
 import '../features/services/server_files.dart';
 import '../features/services/server_game.dart';
@@ -12,6 +13,7 @@ import '../features/services/server_page_mods.dart';
 import '../features/services/server_screen.dart';
 import '../features/services/services_screen.dart';
 import '../features/shell/app_shell.dart';
+import '../features/support/support_screen.dart';
 
 /// Router mit 5 Tabs (StatefulShell) + Push-Stack pro Tab.
 ///
@@ -57,8 +59,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/soon/ticket-new',
-        builder: (context, state) =>
-            const MigrationPlaceholder(title: 'Neues Ticket', phase: 4),
+        builder: (context, state) => NewTicketScreen(
+          serverId: state.extra is int ? state.extra as int : null,
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
@@ -166,15 +169,38 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/support',
+              builder: (context, state) => const SupportScreen(),
+            ),
+            GoRoute(
+              path: '/support/ticket/:id',
+              builder: (context, state) => TicketScreen(
+                ticketId: int.parse(state.pathParameters['id']!),
+              ),
+            ),
+            GoRoute(
+              path: '/support/ticket-new',
+              builder: (context, state) => const NewTicketScreen(),
+            ),
+            GoRoute(
+              path: '/support/help',
               builder: (context, state) =>
-                  const MigrationPlaceholder(title: 'Support', phase: 4),
+                  const MigrationPlaceholder(title: 'Hilfe-Center', phase: 4),
             ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/billing',
-              builder: (context, state) =>
-                  const MigrationPlaceholder(title: 'Finanzen', phase: 4),
+              builder: (context, state) => const BillingScreen(),
+            ),
+            GoRoute(
+              path: '/billing/wallet',
+              builder: (context, state) => const WalletScreen(),
+            ),
+            GoRoute(
+              path: '/billing/manage/:id',
+              builder: (context, state) => ManageScreen(
+                subId: int.parse(state.pathParameters['id']!),
+              ),
             ),
           ]),
           StatefulShellBranch(routes: [
