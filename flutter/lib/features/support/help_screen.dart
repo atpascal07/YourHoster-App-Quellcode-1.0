@@ -1,3 +1,4 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -169,12 +170,14 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Hilfe-Center')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Hilfe-Center',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Anleitungen und häufige Fragen',
                 style: TextStyle(color: BrandColors.muted)),
@@ -211,10 +214,11 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
                   icon: Icons.description_outlined,
                   text: 'Nichts gefunden. Schreib uns einfach ein '
                       'Ticket.'),
-              FilledButton.tonal(
-                onPressed: () => context.push('/support/ticket-new'),
-                child: const Text('Ticket erstellen'),
-              ),
+              AdaptiveButton(
+              onPressed: () => context.push('/support/ticket-new'),
+              label: 'Ticket erstellen',
+              style: AdaptiveButtonStyle.glass,
+            ),
             ]
             else
               for (final g in _groups)
@@ -319,23 +323,29 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Hilfe')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Hilfe',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Hilfe')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Hilfe',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
     final spans = htmlSpans('${_d['html'] ?? ''}',
         onLink: (u) => openPanelLink(context, ref, u));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Hilfe')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Hilfe',
+          ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: glassListPadding(context, top: 8, bottom: 24, hasTabBar: true),
         children: [
           Text('${_d['title'] ?? ''}',
               style: Theme.of(context)
@@ -358,10 +368,11 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
               child: Text('Noch Fragen?',
                   style: TextStyle(color: BrandColors.muted))),
           const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: () => context.push('/support/ticket-new'),
-            child: const Text('Ticket erstellen'),
-          ),
+          AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () => context.push('/support/ticket-new'),
+              label: 'Ticket erstellen',
+            ),
         ],
       ),
     );
@@ -412,23 +423,29 @@ class _ChangelogScreenState extends ConsumerState<ChangelogScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Neuigkeiten')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Neuigkeiten',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Neuigkeiten')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Neuigkeiten',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Neuigkeiten')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Neuigkeiten',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Was sich bei Your Hoster geändert hat',
                 style: TextStyle(color: BrandColors.muted)),

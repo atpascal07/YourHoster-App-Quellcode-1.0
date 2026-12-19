@@ -1,16 +1,19 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../design/design_scope.dart';
-import '../../design/ios/glass.dart';
 
 /// Tab-Shell: 5 Tabs mit eigenem Navigator (Push-Stack pro Tab).
 ///
 /// Tab-Reihenfolge und -Titel identisch zur Alt-App:
 /// Übersicht · Dienste · Support · Finanzen · Konto.
 ///
-/// iOS: Liquid-Glass-TabBar (Phase 5). Android: M3 NavigationBar.
+/// `AdaptiveScaffold` + `AdaptiveBottomNavigationBar`: auf iOS 26+ die
+/// echte native UITabBar mit Liquid Glass, auf iOS < 26 CupertinoTabBar,
+/// auf Android die M3 NavigationBar. Keine deckenden Farben – das System
+/// steuert Transparenz/Tint/Dunkelmodus (inkl. „Transparenz reduzieren").
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
 
@@ -25,55 +28,44 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final isIOS = DesignScope.isIOS(context);
 
-    final items = [
-      if (isIOS) ...[
-        (CupertinoIcons.home, 'Übersicht'),
-        (CupertinoIcons.layers_alt, 'Dienste'),
-        (CupertinoIcons.question_circle, 'Support'),
-        (CupertinoIcons.creditcard, 'Finanzen'),
-        (CupertinoIcons.person_circle, 'Konto'),
-      ],
-    ];
-
-    return Scaffold(
+    return AdaptiveScaffold(
+      // Auf iOS 26+ liegt der Inhalt bereits unter der nativen Tabbar
+      // (Refraction sichtbar); Android behält das M3-Standardverhalten.
       body: shell,
-      bottomNavigationBar: isIOS
-          ? GlassTabBar(
-              currentIndex: shell.currentIndex,
-              onTap: _go,
-              items: items,
-            )
-          : NavigationBar(
-              selectedIndex: shell.currentIndex,
-              onDestinationSelected: _go,
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: 'Übersicht',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.layers_outlined),
-                  selectedIcon: Icon(Icons.layers),
-                  label: 'Dienste',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.support_agent_outlined),
-                  selectedIcon: Icon(Icons.support_agent),
-                  label: 'Support',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.euro_outlined),
-                  selectedIcon: Icon(Icons.euro),
-                  label: 'Finanzen',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  selectedIcon: Icon(Icons.person),
-                  label: 'Konto',
-                ),
-              ],
-            ),
+      bottomNavigationBar: AdaptiveBottomNavigationBar(
+        useNativeBottomBar: true,
+        selectedIndex: shell.currentIndex,
+        onTap: _go,
+        items: [
+          AdaptiveNavigationDestination(
+            icon: isIOS ? CupertinoIcons.home : Icons.home_outlined,
+            selectedIcon: isIOS ? CupertinoIcons.home : Icons.home,
+            label: 'Übersicht',
+          ),
+          AdaptiveNavigationDestination(
+            icon: isIOS ? CupertinoIcons.layers_alt : Icons.layers_outlined,
+            selectedIcon: isIOS ? CupertinoIcons.layers_alt : Icons.layers,
+            label: 'Dienste',
+          ),
+          AdaptiveNavigationDestination(
+            icon:
+                isIOS ? CupertinoIcons.question_circle : Icons.support_agent_outlined,
+            selectedIcon:
+                isIOS ? CupertinoIcons.question_circle : Icons.support_agent,
+            label: 'Support',
+          ),
+          AdaptiveNavigationDestination(
+            icon: isIOS ? CupertinoIcons.creditcard : Icons.euro_outlined,
+            selectedIcon: isIOS ? CupertinoIcons.creditcard : Icons.euro,
+            label: 'Finanzen',
+          ),
+          AdaptiveNavigationDestination(
+            icon: isIOS ? CupertinoIcons.person_circle : Icons.person_outline,
+            selectedIcon: isIOS ? CupertinoIcons.person_circle : Icons.person,
+            label: 'Konto',
+          ),
+        ],
+      ),
     );
   }
 }

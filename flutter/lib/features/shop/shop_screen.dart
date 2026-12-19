@@ -1,3 +1,4 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -71,14 +72,18 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Server bestellen')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Server bestellen',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Server bestellen')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Server bestellen',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
@@ -86,12 +91,14 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
     final test = _d['test'] as Map?;
     final plans = ((_d['plans'] as List?) ?? const []).cast<Map>();
     final freeLeft = (_d['free_left'] as num?)?.toInt() ?? 0;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Server bestellen')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Server bestellen',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24),
           children: [
             Text('Monatlich, jederzeit kündbar. Mit PayPal oder Guthaben.',
                 style: TextStyle(color: BrandColors.muted)),
@@ -118,16 +125,17 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                       const Text('Trag deine Rechnungsadresse ein.'),
                     const SizedBox(height: 10),
                     if (blockers.contains('billing'))
-                      OutlinedButton(
-                        onPressed: () =>
+                      AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () =>
                             context.push('/account/address'),
-                        child: const Text(
-                            'Rechnungsadresse eintragen'),
-                      ),
+              label: 'Rechnungsadresse eintragen',
+            ),
                     if (blockers.contains('verify')) ...[
                       const SizedBox(height: 6),
-                      OutlinedButton(
-                        onPressed: () async {
+                      AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () async {
                           try {
                             final r = await ref
                                 .read(apiClientProvider)
@@ -145,9 +153,8 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                             }
                           }
                         },
-                        child: const Text(
-                            'Bestätigungslink senden'),
-                      ),
+              label: 'Bestätigungslink senden',
+            ),
                     ],
                   ],
                 ),
@@ -172,12 +179,12 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                           fontSize: 13, color: BrandColors.muted),
                     ),
                     const SizedBox(height: 12),
-                    FilledButton.icon(
-                      onPressed: () => context.push(
+                    AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () => context.push(
                           '/shop/plan/${test['plan']}?test=1'),
-                      icon: const Icon(Icons.rocket_launch, size: 18),
-                      label: const Text('Testserver starten'),
-                    ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.rocket_launch, size: 18), const SizedBox(width: 6), const Text('Testserver starten')]),
+            ),
                   ],
                 ),
               ),
@@ -269,8 +276,9 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                         const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
-                          child: FilledButton(
-                            onPressed: blockers.isNotEmpty ||
+                          child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: blockers.isNotEmpty ||
                                     (p['free'] == true &&
                                         freeLeft < 1) ||
                                     (p['free'] != true &&
@@ -279,11 +287,11 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                                 ? null
                                 : () => context
                                     .push('/shop/plan/${p['id']}'),
-                            child: Text(p['free'] == true &&
+              child: Text(p['free'] == true &&
                                     freeLeft < 1
                                 ? 'Gratis-Server schon vergeben'
                                 : 'Auswählen'),
-                          ),
+            ),
                         ),
                       ],
                     ),
@@ -527,14 +535,18 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Paket')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Paket',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Paket')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Paket',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
@@ -543,8 +555,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final locations =
         ((_d['locations'] as List?) ?? const []).cast<Map>();
     if (locations.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(title: Text('${p['name'] ?? 'Paket'}')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            titleWidget: Text('${p['name'] ?? 'Paket'}'),
+          ),
         body: const EmptyBox(
             icon: Icons.dns_outlined,
             text: 'Gerade ist an keinem Standort Platz für dieses '
@@ -554,12 +568,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final credit = _pay != 'paypal';
     final showPay = p['free'] != true && !widget.test && p['credit'] == true;
     final showCoupon = p['free'] != true && !widget.test;
-    return Scaffold(
-      appBar: AppBar(title: Text('${p['name'] ?? 'Paket'}')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            titleWidget: Text('${p['name'] ?? 'Paket'}'),
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24),
           children: [
             Text(
               '${p['price']}'
@@ -689,10 +705,11 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                             ),
                           ),
                         ),
-                        TextButton(
-                          onPressed: _checkCoupon,
-                          child: const Text('Prüfen'),
-                        ),
+                        AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: _checkCoupon,
+              label: 'Prüfen',
+            ),
                       ],
                     ),
                   ],
@@ -741,9 +758,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                     ),
                   ],
                   const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: _busy ? null : _submit,
-                    child: Text(_busy
+                  AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: _busy ? null : _submit,
+              child: Text(_busy
                         ? 'Bestellt …'
                         : widget.test
                             ? 'Testserver starten'
@@ -752,7 +770,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                                 : credit
                                     ? 'Mit Guthaben zahlen'
                                     : 'Weiter zu PayPal'),
-                  ),
+            ),
                 ],
               ),
             ),
@@ -830,24 +848,30 @@ class _ChangePlanScreenState extends ConsumerState<ChangePlanScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Paket wechseln')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Paket wechseln',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Paket wechseln')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Paket wechseln',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
     final plans = ((_d['plans'] as List?) ?? const []).cast<Map>();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Paket wechseln')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Paket wechseln',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24),
           children: [
             Text('Aktuell: ${_d['current'] ?? ''}',
                 style: TextStyle(color: BrandColors.muted)),
@@ -884,8 +908,9 @@ class _ChangePlanScreenState extends ConsumerState<ChangePlanScreen> {
                         const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
-                          child: FilledButton(
-                            onPressed: () async {
+                          child: AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () async {
                               final r = await askDialog(
                                 context,
                                 title: 'Zu „${p['name']}“ wechseln?',
@@ -913,8 +938,8 @@ class _ChangePlanScreenState extends ConsumerState<ChangePlanScreen> {
                               }
                               if (mounted) context.pop();
                             },
-                            child: const Text('Wechseln'),
-                          ),
+              label: 'Wechseln',
+            ),
                         ),
                       ],
                     ),

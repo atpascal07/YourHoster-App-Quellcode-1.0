@@ -1,3 +1,4 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,12 +103,14 @@ class _ConsoleScreenState extends ConsumerState<ConsoleScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Konsole')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Konsole',
+          ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            padding: glassListPadding(context, top: 4, bottom: 8, hasTabBar: true),
             child: Row(
               children: [
                 Icon(

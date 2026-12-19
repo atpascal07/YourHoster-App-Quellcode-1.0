@@ -1,3 +1,4 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
@@ -24,6 +25,37 @@ Color serverStateColor(String state) => switch (state) {
     };
 
 /// Status-Pille mit Punkt + Text (wie `.state` der Alt-App).
+
+/// Obere/untere ListView-Einrückung für echtes Apple Liquid Glass (iOS 26+).
+///
+/// `adaptive_platform_ui` hebt auf iOS 26+ die MediaQuery-Insets des Seiten-
+/// körpers um die Toolbar-Höhe an. Mit dieser Hilfe startet der Inhalt unter
+/// der Glas-Toolbar bzw. Glas-Tabbar und scrollt beim Hochscrollen hinter den
+/// Glasflächen hindurch – die echte Lichtbrechung (Refraction) bleibt sichtbar.
+/// Keine deckenden Farben, System-Insets bleiben maßgeblich
+/// („Transparenz reduzieren", Dunkelmodus, Tinted/Clear greifen nativ).
+///
+/// Android und iOS < 26: exakt die bisherigen Werte – kein Verhaltensunterschied.
+EdgeInsets glassListPadding(
+  BuildContext context, {
+  required double top,
+  required double bottom,
+  double left = 16,
+  double right = 16,
+  bool hasTabBar = false,
+}) {
+  if (!PlatformInfo.isIOS26OrHigher()) {
+    return EdgeInsets.fromLTRB(left, top, right, bottom);
+  }
+  final mq = MediaQuery.paddingOf(context);
+  return EdgeInsets.fromLTRB(
+    left,
+    mq.top + top,
+    right,
+    bottom + mq.bottom + (hasTabBar ? 56.0 : 0.0),
+  );
+}
+
 class StatePill extends StatelessWidget {
   const StatePill({super.key, required this.label, required this.color});
 
@@ -199,9 +231,10 @@ class FailureView extends StatelessWidget {
           children: [
             Text(msg, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            FilledButton.tonal(
+            AdaptiveButton(
               onPressed: retry,
-              child: const Text('Nochmal versuchen'),
+              label: 'Nochmal versuchen',
+              style: AdaptiveButtonStyle.glass,
             ),
           ],
         ),
@@ -213,14 +246,11 @@ class FailureView extends StatelessWidget {
 /// Toast wie `toast()` der Alt-App.
 Future<void> showToast(BuildContext context, String msg,
     {bool error = false}) async {
-  final messenger = ScaffoldMessenger.of(context);
-  messenger.hideCurrentSnackBar();
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(msg),
-      backgroundColor: error ? BrandColors.error : null,
-      behavior: SnackBarBehavior.floating,
-    ),
+  // Plattformnativ: iOS-Banner bzw. Material-SnackBar (adaptive_platform_ui).
+  AdaptiveSnackBar.show(
+    context,
+    message: msg,
+    type: error ? AdaptiveSnackBarType.error : AdaptiveSnackBarType.info,
   );
 }
 
@@ -230,21 +260,23 @@ Future<bool> confirmDlg(
   String msg, {
   String okLabel = 'OK',
 }) async {
-  final r = await showDialog<bool>(
+  // Native Alert-Dialoge (iOS 26+ Liquid Glass, iOS < 26 Cupertino,
+  // Android Material) – Logik identisch: true bei OK, sonst false.
+  final r = await AdaptiveAlertDialog.showWithResult<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      content: Text(msg),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Abbrechen'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(okLabel),
-        ),
-      ],
-    ),
+    title: msg,
+    actionsBuilder: (dctx) => [
+      AlertAction(
+        title: 'Abbrechen',
+        style: AlertActionStyle.cancel,
+        onPressed: () => Navigator.of(dctx).pop(false),
+      ),
+      AlertAction(
+        title: okLabel,
+        style: AlertActionStyle.primary,
+        onPressed: () => Navigator.of(dctx).pop(true),
+      ),
+    ],
   );
   return r ?? false;
 }
@@ -455,20 +487,18 @@ class _AskDialogState extends State<_AskDialog> {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(null),
-          child: const Text('Abbrechen'),
-        ),
-        FilledButton(
-          style: widget.danger
-              ? FilledButton.styleFrom(
-                  backgroundColor: BrandColors.error,
-                  foregroundColor: Colors.white,
-                )
-              : null,
-          onPressed: _busy ? null : _submit,
-          child: Text(widget.button),
-        ),
+        AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: _busy ? null : () => Navigator.of(context).pop(null),
+              label: 'Abbrechen',
+            ),
+        AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: _busy ? null : _submit,
+              color: BrandColors.error,
+              child: Text(widget.button,
+                  style: const TextStyle(color: Colors.white)),
+            ),
       ],
     );
   }

@@ -1,3 +1,4 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -131,23 +132,29 @@ class _ModsScreenState extends ConsumerState<ModsScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Plugins & Mods')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Plugins & Mods',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Plugins & Mods')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Plugins & Mods',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Plugins & Mods')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Plugins & Mods',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Danach den Server neu starten.',
                 style: TextStyle(color: BrandColors.muted)),
@@ -210,16 +217,14 @@ class _ModsScreenState extends ConsumerState<ModsScreen> {
                             style: TextStyle(
                                 fontSize: 12, color: BrandColors.muted),
                           ),
-                          trailing: FilledButton.tonal(
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 34),
-                              padding: const EdgeInsets.symmetric(
+                          trailing: AdaptiveButton(
+              onPressed: () => _install('${m['id']}'),
+              label: 'Installieren',
+              style: AdaptiveButtonStyle.glass,
+              minSize: const Size(0, 34),
+              padding: const EdgeInsets.symmetric(
                                   horizontal: 12),
-                              textStyle: const TextStyle(fontSize: 13),
-                            ),
-                            onPressed: () => _install('${m['id']}'),
-                            child: const Text('Installieren'),
-                          ),
+            ),
                         );
                       }),
                   ],
@@ -252,10 +257,11 @@ class _ModsScreenState extends ConsumerState<ModsScreen> {
                                 fontSize: 12, color: BrandColors.muted),
                           ),
                           trailing: m['removable'] == true
-                              ? TextButton(
-                                  onPressed: () => _remove(m['id']),
-                                  child: const Text('Entfernen'),
-                                )
+                              ? AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () => _remove(m['id']),
+              label: 'Entfernen',
+            )
                               : null,
                         );
                       }),
@@ -410,14 +416,18 @@ class _PageScreenState extends ConsumerState<PageScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Öffentliche Seite')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Öffentliche Seite',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Öffentliche Seite')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Öffentliche Seite',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
@@ -427,12 +437,14 @@ class _PageScreenState extends ConsumerState<PageScreen> {
     final url = '${_d['url'] ?? ''}';
     final allTags =
         ((_d['all_tags'] as List?) ?? const []).map((t) => '$t').toList();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Öffentliche Seite')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Öffentliche Seite',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Live-Status, Adresse und Vote-Button für deine Spieler.',
                 style: TextStyle(color: BrandColors.muted)),
@@ -506,29 +518,29 @@ class _PageScreenState extends ConsumerState<PageScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    FilledButton.icon(
-                      onPressed: () => openExternal(url),
-                      icon: const Icon(Icons.open_in_new, size: 18),
-                      label: const Text('Seite öffnen'),
-                    ),
+                    AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () => openExternal(url),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.open_in_new, size: 18), const SizedBox(width: 6), const Text('Seite öffnen')]),
+            ),
                     const SizedBox(height: 8),
                     Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _copy(url),
-                            icon: const Icon(Icons.copy, size: 18),
-                            label: const Text('Link kopieren'),
-                          ),
+                          child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () => _copy(url),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.copy, size: 18), const SizedBox(width: 6), const Text('Link kopieren')]),
+            ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () =>
+                          child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () =>
                                 _copy('${_d['widget'] ?? ''}'),
-                            icon: const Icon(Icons.copy, size: 18),
-                            label: const Text('Widget-Link'),
-                          ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.copy, size: 18), const SizedBox(width: 6), const Text('Widget-Link')]),
+            ),
                         ),
                       ],
                     ),
@@ -621,10 +633,11 @@ class _PageScreenState extends ConsumerState<PageScreen> {
                         labelText: 'Farbe (RRGGBB, z. B. #3d6bff)'),
                   ),
                   const SizedBox(height: 14),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: Text(_saving ? 'Speichert …' : 'Speichern'),
-                  ),
+                  AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? 'Speichert …' : 'Speichern'),
+            ),
                 ],
               ),
             ),

@@ -1,3 +1,4 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -96,21 +97,21 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     final subs = ((_d['subscriptions'] as List?) ?? const []).cast<Map>();
     final invoices = ((_d['invoices'] as List?) ?? const []).cast<Map>();
     final w = _wallet;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(''),
-        actions: [
-          IconButton(
-            onPressed: () => context.push('/soon/shop'),
-            tooltip: 'Server bestellen',
-            icon: const Icon(Icons.add_circle_outline),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: '',
+            actions: [
+              AdaptiveAppBarAction(
+                iosSymbol: 'plus.circle',
+                icon: Icons.add_circle_outline,
+                onPressed: () => context.push('/soon/shop'), label: 'Server bestellen',
+              ),
+            ],
           ),
-        ],
-      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text(
               'Finanzen',
@@ -145,20 +146,21 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: FilledButton.icon(
-                            onPressed: () =>
+                          child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () =>
                                 context.push('/billing/wallet'),
-                            icon: const Icon(Icons.add, size: 18),
-                            label: const Text('Aufladen'),
-                          ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Aufladen')]),
+            ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: OutlinedButton(
-                            onPressed: () =>
+                          child: AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () =>
                                 context.push('/billing/wallet'),
-                            child: const Text('Gutscheine & Freunde'),
-                          ),
+              label: 'Gutscheine & Freunde',
+            ),
                         ),
                       ],
                     ),
@@ -315,23 +317,24 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push('/billing/manage/${s['id']}'),
-                  icon: const Icon(Icons.settings, size: 18),
-                  label: Text(s['test'] == true
+                child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () => context.push('/billing/manage/${s['id']}'),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.settings, size: 18), const SizedBox(width: 6), Text(s['test'] == true
                       ? 'Server behalten'
-                      : 'Verwalten'),
-                ),
+                      : 'Verwalten')]),
+            ),
               ),
             ],
             if (status == 'suspended') ...[
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(
-                  onPressed: _payMissing,
-                  child: const Text('Zahlung prüfen'),
-                ),
+                child: AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: _payMissing,
+              label: 'Zahlung prüfen',
+            ),
               ),
             ],
             if (status == 'frozen') ...[
@@ -344,8 +347,9 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () async {
+                child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () async {
                     try {
                       final r = await ref.read(apiClientProvider).post(
                           '/billing/${s['id']}/unfreeze',
@@ -362,9 +366,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                       }
                     }
                   },
-                  icon: const Icon(Icons.play_arrow, size: 18),
-                  label: const Text('Wieder starten'),
-                ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.play_arrow, size: 18), const SizedBox(width: 6), const Text('Wieder starten')]),
+            ),
               ),
             ],
           ],
@@ -494,14 +497,18 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Guthaben')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Guthaben',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Guthaben')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Guthaben',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
@@ -511,12 +518,14 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     final cards = ((_d['cards'] as List?) ?? const []).cast<Map>();
     final history = ((_d['history'] as List?) ?? const []).cast<Map>();
     final canPay = _d['paypal'] == true || _d['stripe'] == true;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Guthaben')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Guthaben',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Abos mit Guthaben zahlen, Gutscheine, Freunde '
                 'einladen.',
@@ -652,31 +661,31 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: FilledButton.icon(
-                          onPressed: () async {
+                        child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () async {
                             await Clipboard.setData(ClipboardData(
                                 text: '${refInfo['link'] ?? ''}'));
                             if (mounted) {
                               await showToast(context, 'Kopiert');
                             }
                           },
-                          icon: const Icon(Icons.send, size: 18),
-                          label: const Text('Teilen'),
-                        ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.send, size: 18), const SizedBox(width: 6), const Text('Teilen')]),
+            ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () async {
+                        child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () async {
                             await Clipboard.setData(ClipboardData(
                                 text: '${refInfo['link'] ?? ''}'));
                             if (mounted) {
                               await showToast(context, 'Kopiert');
                             }
                           },
-                          icon: const Icon(Icons.copy, size: 18),
-                          label: const Text('Kopieren'),
-                        ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.copy, size: 18), const SizedBox(width: 6), const Text('Kopieren')]),
+            ),
                       ),
                     ],
                   ),
@@ -894,14 +903,18 @@ class _ManageScreenState extends ConsumerState<ManageScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Abo')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Abo',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Abo')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Abo',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
@@ -915,12 +928,14 @@ class _ManageScreenState extends ConsumerState<ManageScreen> {
     final payment = '${d['payment']}';
     final cancelled = d['cancelled'] == true;
     final addons = ((d['addons'] as List?) ?? const []).cast<Map>();
-    return Scaffold(
-      appBar: AppBar(title: Text('${d['name'] ?? 'Abo'}')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            titleWidget: Text('${d['name'] ?? 'Abo'}'),
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text(
               '${d['plan'] ?? ''} · ${payLabel[payment] ?? payment}',
@@ -1007,8 +1022,9 @@ class _ManageScreenState extends ConsumerState<ManageScreen> {
                     const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: () async {
+                      child: AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () async {
                           final r = await askDialog(
                             context,
                             title: 'Auf Guthaben umstellen?',
@@ -1036,8 +1052,8 @@ class _ManageScreenState extends ConsumerState<ManageScreen> {
                           );
                           if (r != null) _load();
                         },
-                        child: const Text('Auf Guthaben umstellen'),
-                      ),
+              label: 'Auf Guthaben umstellen',
+            ),
                     ),
                   ],
                 ),

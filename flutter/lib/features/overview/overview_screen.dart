@@ -1,3 +1,4 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -128,7 +129,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: glassListPadding(context, top: 8, bottom: 24, hasTabBar: true),
         children: [
           // Kopf: Titel + Begrüßung + Glocke (Mitteilungen, Unread-Punkt).
           Row(
@@ -341,10 +342,11 @@ class _WelcomeCard extends StatelessWidget {
                   ],
                 ),
               ),
-              FilledButton.tonal(
-                onPressed: onHide,
-                child: const Text('Ausblenden'),
-              ),
+              AdaptiveButton(
+              onPressed: onHide,
+              label: 'Ausblenden',
+              style: AdaptiveButtonStyle.glass,
+            ),
             ],
           ),
           const SizedBox(height: 12),

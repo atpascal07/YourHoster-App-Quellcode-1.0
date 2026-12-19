@@ -1,9 +1,11 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config.dart';
 import '../../core/providers.dart';
 import '../../core/utils/external.dart';
+import '../../design/shared/ui.dart';
 import '../../design/design_scope.dart';
 import '../../design/shared/app_colors.dart';
 import 'auth_controller.dart';
@@ -58,9 +60,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     // Fehler nach dem Verlassen des Screens nicht hängen lassen.
     ref.listen(authProvider.select((s) => s.error), (prev, next) {
       if (next != null && prev == null) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(next)));
+        showToast(context, next, error: true);
         ref.read(authProvider.notifier).clearError();
       }
     });
@@ -129,7 +129,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ],
             const SizedBox(height: 20),
-            FilledButton(
+            AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: auth.loading ? null : _submit,
               child: auth.loading
                   ? const SizedBox(
@@ -143,14 +144,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                TextButton(
-                  onPressed: () => _openWeb('/forgot-password'),
-                  child: const Text('Passwort vergessen?'),
-                ),
-                TextButton(
-                  onPressed: () => _openWeb('/register'),
-                  child: const Text('Konto erstellen'),
-                ),
+                AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () => _openWeb('/forgot-password'),
+              label: 'Passwort vergessen?',
+            ),
+                AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: () => _openWeb('/register'),
+              label: 'Konto erstellen',
+            ),
               ],
             ),
             if (isIOS) const SizedBox(height: 12),
@@ -159,7 +162,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
 
-    return Scaffold(
+    return AdaptiveScaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

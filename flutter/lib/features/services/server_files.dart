@@ -1,3 +1,4 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -180,8 +181,10 @@ class _BackupsScreenState extends ConsumerState<BackupsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Backups')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Backups',
+          ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -189,7 +192,7 @@ class _BackupsScreenState extends ConsumerState<BackupsScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
                     children: [
                       if (widget.serverName != null)
                         Text(widget.serverName!,
@@ -209,12 +212,11 @@ class _BackupsScreenState extends ConsumerState<BackupsScreen> {
                                   fontSize: 22, fontWeight: FontWeight.w800),
                             ),
                             const SizedBox(height: 12),
-                            FilledButton.icon(
-                              onPressed:
-                                  _items.length >= _limit ? null : _create,
-                              icon: const Icon(Icons.add),
-                              label: const Text('Backup erstellen'),
-                            ),
+                            AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: _items.length >= _limit ? null : _create,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Backup erstellen')]),
+            ),
                             if (_items.length >= _limit)
                               Padding(
                                 padding: const EdgeInsets.only(top: 10),
@@ -347,23 +349,29 @@ class _DatabasesScreenState extends ConsumerState<DatabasesScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Datenbanken')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Datenbanken',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Datenbanken')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Datenbanken',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Datenbanken')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Datenbanken',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             if (widget.serverName != null)
               Text(widget.serverName!,
@@ -387,11 +395,11 @@ class _DatabasesScreenState extends ConsumerState<DatabasesScreen> {
                       ],
                     ),
                   ),
-                  FilledButton.icon(
-                    onPressed: _items.length >= _limit ? null : _create,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Anlegen'),
-                  ),
+                  AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: _items.length >= _limit ? null : _create,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Anlegen')]),
+            ),
                 ],
               ),
             ),
@@ -583,23 +591,29 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Startparameter')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Startparameter',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Startparameter')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Startparameter',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Startparameter')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Startparameter',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Änderungen gelten nach einem Neustart.',
                 style: TextStyle(color: BrandColors.muted)),
@@ -805,31 +819,37 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Mitglieder')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Mitglieder',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Mitglieder')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Mitglieder',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mitglieder')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Mitglieder',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Bis zu 10 Personen können mitverwalten.',
                 style: TextStyle(color: BrandColors.muted)),
             const SizedBox(height: 14),
-            FilledButton.icon(
+            AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _invite,
-              icon: const Icon(Icons.person_add_alt),
-              label: const Text('Jemanden einladen'),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.person_add_alt, size: 18), const SizedBox(width: 6), const Text('Jemanden einladen')]),
             ),
             const SizedBox(height: 14),
             if (_items.isEmpty)

@@ -1,3 +1,4 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -50,26 +51,32 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Team')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Team',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Team')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Team',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
     final nodes = ((_d['nodes'] as List?) ?? const []).cast<Map>();
     final onDuty =
         ((_d['on_duty'] as List?) ?? const []).map((x) => '$x').toList();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Team')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Team',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24),
           children: [
             Text('Tickets, Nodes und Server auf einen Blick.',
                 style: TextStyle(color: BrandColors.muted)),
@@ -253,12 +260,14 @@ class _TeamTicketsScreenState extends ConsumerState<TeamTicketsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Tickets')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Tickets',
+          ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: glassListPadding(context, top: 8, bottom: 8, hasTabBar: true),
             child: SegmentedButton<String>(
               segments: const [
                 ButtonSegment(value: 'open', label: Text('Offen')),
@@ -289,8 +298,7 @@ class _TeamTicketsScreenState extends ConsumerState<TeamTicketsScreen> {
                                 ],
                               )
                             : ListView(
-                                padding: const EdgeInsets.fromLTRB(
-                                    16, 0, 16, 24),
+                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                                 children: [
                                   CardBox(
                                     padding: EdgeInsets.zero,
@@ -442,14 +450,18 @@ class _TeamTicketScreenState extends ConsumerState<TeamTicketScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading && _d.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Ticket')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Ticket',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null && _d.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Ticket')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Ticket',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
@@ -460,12 +472,14 @@ class _TeamTicketScreenState extends ConsumerState<TeamTicketScreen> {
     final templates =
         ((_d['templates'] as List?) ?? const []).cast<Map>();
     final hasAi = _d['ai'] == true;
-    return Scaffold(
-      appBar: AppBar(title: Text('#${_d['id'] ?? id}')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            titleWidget: Text('#${_d['id'] ?? id}'),
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: glassListPadding(context, top: 8, bottom: 24),
           children: [
             Text('${_d['subject'] ?? ''}',
                 style: Theme.of(context)
@@ -581,10 +595,10 @@ class _TeamTicketScreenState extends ConsumerState<TeamTicketScreen> {
               onChanged: (v) => setState(() => _close = v),
             ),
             const SizedBox(height: 8),
-            FilledButton.icon(
+            AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _sending ? null : _send,
-              icon: const Icon(Icons.send),
-              label: Text(_sending ? 'Sendet …' : 'Senden'),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.send, size: 18), const SizedBox(width: 6), Text(_sending ? 'Sendet …' : 'Senden')]),
             ),
           ],
         ),
@@ -686,12 +700,14 @@ class _TeamServersScreenState extends ConsumerState<TeamServersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Server')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Server',
+          ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: glassListPadding(context, top: 8, bottom: 8, hasTabBar: true),
             child: Row(
               children: [
                 Expanded(
@@ -726,8 +742,7 @@ class _TeamServersScreenState extends ConsumerState<TeamServersScreen> {
                                     text: 'Nichts gefunden.'),
                               ])
                             : ListView(
-                                padding: const EdgeInsets.fromLTRB(
-                                    16, 0, 16, 24),
+                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                                 children: [
                                   CardBox(
                                     padding: EdgeInsets.zero,

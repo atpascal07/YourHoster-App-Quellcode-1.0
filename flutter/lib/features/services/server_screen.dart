@@ -1,3 +1,4 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -230,30 +231,31 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
       child: Row(
         children: [
           Expanded(
-            child: FilledButton.icon(
+            child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _powerBusy || running ? null : () => _power('start'),
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Start'),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.play_arrow, size: 18), const SizedBox(width: 6), const Text('Start')]),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: FilledButton.tonalIcon(
+            child: AdaptiveButton.child(
               onPressed: _powerBusy ? null : () => _power('restart'),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Neustart'),
+              style: AdaptiveButtonStyle.glass,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.refresh, size: 18), const SizedBox(width: 6), const Text('Neustart')]),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: BrandColors.error,
-                foregroundColor: Colors.white,
-              ),
+            child: AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _powerBusy ? null : () => _power('stop'),
-              icon: const Icon(Icons.power_settings_new),
-              label: const Text('Stopp'),
+              color: BrandColors.error,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.power_settings_new, size: 18),
+                const SizedBox(width: 6),
+                const Text('Stopp', style: TextStyle(color: Colors.white)),
+              ]),
             ),
           ),
         ],
@@ -549,14 +551,18 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading && _server == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: '',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null && _server == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: '',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
@@ -577,12 +583,14 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
     final disk = st['disk'] as Map<String, dynamic>?;
     final net = st['net'] as Map<String, dynamic>?;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: '',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+          padding: glassListPadding(context, top: 0, bottom: 28, hasTabBar: true),
           children: [
             Text(
               (s['name'] ?? '').toString(),

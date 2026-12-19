@@ -1,3 +1,4 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -127,16 +128,14 @@ class _PlayersScreenState extends ConsumerState<PlayersScreen> {
                         leading: const Icon(Icons.person_outline, size: 20),
                         title: Text('$n'),
                         trailing: (can && action != null)
-                            ? FilledButton.tonal(
-                                style: FilledButton.styleFrom(
-                                  minimumSize: const Size(0, 34),
-                                  padding: const EdgeInsets.symmetric(
+                            ? AdaptiveButton.child(
+              onPressed: () => _act(action, '$n'),
+              style: AdaptiveButtonStyle.glass,
+              minSize: const Size(0, 34),
+              padding: const EdgeInsets.symmetric(
                                       horizontal: 12),
-                                  textStyle: const TextStyle(fontSize: 13),
-                                ),
-                                onPressed: () => _act(action, '$n'),
-                                child: Text(label),
-                              )
+              child: Text(label),
+            )
                             : null,
                       ),
                   ],
@@ -149,26 +148,32 @@ class _PlayersScreenState extends ConsumerState<PlayersScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Spieler')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Spieler',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Spieler')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Spieler',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
     final players = _st['players'] as Map<String, dynamic>?;
     final online = ((players?['names'] as List?) ?? const []).toList();
     final can = _d['can'] == true;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Spieler')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Spieler',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Funktioniert, solange der Server läuft.',
                 style: TextStyle(color: BrandColors.muted)),
@@ -190,11 +195,11 @@ class _PlayersScreenState extends ConsumerState<PlayersScreen> {
               ),
             if (can) ...[
               const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _manage,
-                icon: const Icon(Icons.add),
-                label: const Text('Spieler verwalten'),
-              ),
+              AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: _manage,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Spieler verwalten')]),
+            ),
               const SizedBox(height: 8),
               CardBox(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -379,31 +384,37 @@ class _SchedulesScreenState extends ConsumerState<SchedulesScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Zeitpläne')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Zeitpläne',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Zeitpläne')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Zeitpläne',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Zeitpläne')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Zeitpläne',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Was der Server automatisch macht.',
                 style: TextStyle(color: BrandColors.muted)),
             const SizedBox(height: 14),
-            FilledButton.icon(
+            AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
               onPressed: _create,
-              icon: const Icon(Icons.add),
-              label: const Text('Zeitplan hinzufügen'),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, size: 18), const SizedBox(width: 6), const Text('Zeitplan hinzufügen')]),
             ),
             const SizedBox(height: 14),
             if (_items.isEmpty)
@@ -519,23 +530,29 @@ class _PropertiesScreenState extends ConsumerState<PropertiesScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Minecraft-Einstellungen')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Minecraft-Einstellungen',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Minecraft-Einstellungen')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Minecraft-Einstellungen',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Minecraft-Einstellungen')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Minecraft-Einstellungen',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             Text('Gelten nach einem Neustart.',
                 style: TextStyle(color: BrandColors.muted)),
@@ -604,10 +621,11 @@ class _PropertiesScreenState extends ConsumerState<PropertiesScreen> {
                       );
                     }),
                   const SizedBox(height: 6),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: Text(_saving ? 'Speichert …' : 'Speichern'),
-                  ),
+                  AdaptiveButton.child(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? 'Speichert …' : 'Speichern'),
+            ),
                 ],
               ),
             ),
@@ -723,25 +741,31 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Version & Spiel')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Version & Spiel',
+          ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Version & Spiel')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(
+            title: 'Version & Spiel',
+          ),
         body: FailureView(error: _error, retry: _load),
       );
     }
     final variable = _d['variable'] as Map?;
     final games = ((_d['games'] as List?) ?? const []);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Version & Spiel')),
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+            title: 'Version & Spiel',
+          ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: glassListPadding(context, top: 0, bottom: 24, hasTabBar: true),
           children: [
             if (widget.serverName != null)
               Text(widget.serverName!,
@@ -762,10 +786,11 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
                           fontSize: 22, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: _changeVersion,
-                      child: const Text('Version wechseln'),
-                    ),
+                    AdaptiveButton(
+              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              onPressed: _changeVersion,
+              label: 'Version wechseln',
+            ),
                     const SizedBox(height: 8),
                     Text(
                       'Der Server installiert die Version und startet '
@@ -794,10 +819,11 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
                           fontSize: 22, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 12),
-                    FilledButton.tonal(
-                      onPressed: _changeGame,
-                      child: const Text('Anderes Spiel'),
-                    ),
+                    AdaptiveButton(
+              onPressed: _changeGame,
+              label: 'Anderes Spiel',
+              style: AdaptiveButtonStyle.glass,
+            ),
                     const SizedBox(height: 8),
                     Text(
                       'Das neue Spiel wird frisch installiert. Dateien '
