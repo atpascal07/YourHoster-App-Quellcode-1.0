@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/api_error.dart';
 import '../../core/providers.dart';
 import '../../core/utils/external.dart';
+import '../../core/utils/links.dart';
 import '../../design/shared/app_colors.dart';
 import '../../design/shared/ui.dart';
 
@@ -330,7 +331,7 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
       );
     }
     final spans = htmlSpans('${_d['html'] ?? ''}',
-        onLink: openExternal);
+        onLink: (u) => openPanelLink(context, ref, u));
     return Scaffold(
       appBar: AppBar(title: const Text('Hilfe')),
       body: ListView(

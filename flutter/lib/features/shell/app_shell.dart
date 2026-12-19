@@ -1,13 +1,16 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../design/design_scope.dart';
+import '../../design/ios/glass.dart';
+import '../../design/shared/app_colors.dart';
 
 /// Tab-Shell: 5 Tabs mit eigenem Navigator (Push-Stack pro Tab).
 ///
 /// Tab-Reihenfolge und -Titel identisch zur Alt-App:
 /// Übersicht · Dienste · Support · Finanzen · Konto.
+///
+/// iOS: Liquid-Glass-TabBar (Phase 5). Android: M3 NavigationBar.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
 
@@ -22,37 +25,47 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final isIOS = DesignScope.isIOS(context);
 
+    final items = [
+      if (isIOS) ...[
+        const BottomNavigationBarItem(
+          icon: Icon(CupertinoIcons.home),
+          activeIcon: Icon(CupertinoIcons.home, color: BrandColors.accentText),
+          label: 'Übersicht',
+        ),
+        const BottomNavigationBarItem(
+          icon: Icon(CupertinoIcons.layers_alt),
+          activeIcon:
+              Icon(CupertinoIcons.layers_alt, color: BrandColors.accentText),
+          label: 'Dienste',
+        ),
+        const BottomNavigationBarItem(
+          icon: Icon(CupertinoIcons.question_circle),
+          activeIcon:
+              Icon(CupertinoIcons.question_circle, color: BrandColors.accentText),
+          label: 'Support',
+        ),
+        const BottomNavigationBarItem(
+          icon: Icon(CupertinoIcons.creditcard),
+          activeIcon:
+              Icon(CupertinoIcons.creditcard, color: BrandColors.accentText),
+          label: 'Finanzen',
+        ),
+        const BottomNavigationBarItem(
+          icon: Icon(CupertinoIcons.person_circle),
+          activeIcon:
+              Icon(CupertinoIcons.person_circle, color: BrandColors.accentText),
+          label: 'Konto',
+        ),
+      ],
+    ];
+
     return Scaffold(
       body: shell,
       bottomNavigationBar: isIOS
-          ? CupertinoTabBar(
+          ? GlassTabBar(
               currentIndex: shell.currentIndex,
               onTap: _go,
-              backgroundColor:
-                  CupertinoColors.systemBackground.withValues(alpha: 0.8),
-              activeColor: BrandBarColors.accent,
-              items: const [
-                BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.home),
-                  label: 'Übersicht',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.layers_alt),
-                  label: 'Dienste',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.question_circle),
-                  label: 'Support',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.creditcard),
-                  label: 'Finanzen',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.person_circle),
-                  label: 'Konto',
-                ),
-              ],
+              items: items,
             )
           : NavigationBar(
               selectedIndex: shell.currentIndex,
@@ -85,54 +98,6 @@ class AppShell extends StatelessWidget {
                 ),
               ],
             ),
-    );
-  }
-}
-
-/// Hilfs-Farben für die iOS-TabBar (Phase 5 ersetzt sie durch Glass).
-abstract final class BrandBarColors {
-  static const Color accent = Color(0xFF7C9BFF);
-}
-
-/// Platzhalter für Screens, die in Phase 4 migriert werden.
-/// (Wird vor dem Release vollständig ersetzt – kein funktionaler Verlust.)
-class MigrationPlaceholder extends StatelessWidget {
-  const MigrationPlaceholder({super.key, required this.title, required this.phase});
-
-  final String title;
-  final int phase;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.construction_outlined,
-                  size: 48,
-                  color: Theme.of(context).colorScheme.outline,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Migration Phase $phase – wird als Nächstes übernommen.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

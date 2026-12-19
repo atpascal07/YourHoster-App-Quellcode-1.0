@@ -1,0 +1,107 @@
+name: Flutter Release
+
+# Phase 8: Release-Builds. Erzeugt die Platform-Scaffolds per
+# `flutter create` (Android/iOS), setzt die App-ID `at.yourhoster.app`
+# und baut APK + (unkodiertes) iOS-Artefakt.
+#
+# Signierung: APK wird mit dem Debug-Keystore gebaut (Standard-Verhalten
+# ohne `key.properties`). Für Play Store / AltStore eigene Keys in
+# `android/key.properties` hinterlegen – Details: docs/release.md.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        working-directory: flutter
+        run: flutter pub get
+
+      - name: Platform-Scaffolds erzeugen
+        working-directory: flutter
+        run: |
+          flutter create --platforms=android,ios --org at.yourhoster --project-name yourhoster_app .
+          rm -f test/widget_test.dart
+
+      - name: App-ID auf at.yourhoster.app setzen
+        working-directory: flutter
+        run: |
+          for f in android/app/build.gradle android/app/build.gradle.kts; do
+            [ -f "$f" ] || continue
+            sed -i -E 's/(applicationId[ =]")[^"]+(")/\1at.yourhoster.app\2/' "$f"
+            sed -i -E 's/(namespace[ =]")[^"]+(")/\1at.yourhoster.app\2/' "$f"
+            sed -i -E 's/(namespace[ =]+)at\.[a-z.]+/\1at.yourhoster.app/' "$f"
+          done
+          grep -R "at.yourhoster.app" android/app/build.gradle* | head -4
+
+      - name: Analyze & Tests
+        working-directory: flutter
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: APK bauen (release)
+        working-directory: flutter
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yourhoster-app-release-apk
+          path: flutter/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  ios:
+    name: iOS (unkodiert)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        working-directory: flutter
+        run: flutter pub get
+
+      - name: Platform-Scaffolds erzeugen
+        working-directory: flutter
+        run: |
+          flutter create --platforms=android,ios --org at.yourhoster --project-name yourhoster_app .
+          rm -f test/widget_test.dart
+          # Bundle-ID: at.yourhoster.app (PRODUCT_BUNDLE_IDENTIFIER)
+          for f in ios/Runner.xcodeproj/project.pbxproj; do
+            [ -f "$f" ] || continue
+            sed -i '' -E 's/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/PRODUCT_BUNDLE_IDENTIFIER = at.yourhoster.app;/g' "$f"
+          done
+
+      - name: Analyze
+        working-directory: flutter
+        run: flutter analyze
+
+      - name: iOS-Build (kein Codesigning)
+        working-directory: flutter
+        run: flutter build ios --release --no-codesign
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yourhoster-app-ios-unsigned
+          path: flutter/build/ios/iphoneos/Runner.app
+          if-no-files-found: error

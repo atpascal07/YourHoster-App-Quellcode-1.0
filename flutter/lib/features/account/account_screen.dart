@@ -11,6 +11,7 @@ import '../../core/config.dart';
 import '../../core/models/user.dart';
 import '../../core/providers.dart';
 import '../../core/utils/external.dart';
+import '../../core/utils/links.dart';
 import '../../design/shared/app_colors.dart';
 import '../../design/shared/ui.dart';
 import '../auth/auth_controller.dart';
@@ -1803,25 +1804,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   void _open(Map n) {
     final url = '${n['url'] ?? ''}';
     if (url.isEmpty) return;
-    // Panel-Links öffnen die passende App-Seite (wie openLink()).
-    final origin = webOriginOf(ref.read(apiClientProvider).baseUrl);
-    if (url.startsWith(origin)) {
-      final path = url.substring(origin.length);
-      final mapped = switch (path) {
-        '/finanzen' => '/billing',
-        '/support' => '/support',
-        '/dienste' => '/services',
-        '/sicherheit' => '/account/security',
-        _ => null,
-      };
-      if (mapped != null) {
-        context.go(mapped);
-        return;
-      }
-      context.push(path);
-      return;
-    }
-    openExternal(url);
+    // Panel-Links öffnen die passende App-Seite (openLink, app.js:1740).
+    openPanelLink(context, ref, url);
   }
 
   @override

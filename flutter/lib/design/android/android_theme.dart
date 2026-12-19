@@ -8,12 +8,20 @@ import '../shared/app_colors.dart';
 /// Dynamic Color (Monet) und Expressive-Details kommen in Phase 6.
 /// Grundlage: https://developer.android.com/design/ui
 
-ThemeData buildAndroidTheme(Brightness brightness) {
+ThemeData buildAndroidTheme(Brightness brightness, {ColorScheme? dynamicScheme}) {
   final isDark = brightness == Brightness.dark;
-  final scheme = ColorScheme.fromSeed(
-    seedColor: BrandColors.accent,
-    brightness: brightness,
-  ).copyWith(
+  // Dynamic Color (Monet): Wallpaper-Farben, wenn verfügbar (Phase 6);
+  // Fallback: Marken-Seed wie bisher.
+  final scheme = (dynamicScheme != null
+      ? dynamicScheme.copyWith(
+          error: BrandColors.error,
+          primary: dynamicScheme.primary,
+        )
+      : ColorScheme.fromSeed(
+          seedColor: BrandColors.accent,
+          brightness: brightness,
+        ))
+      .copyWith(
     surface: isDark ? BrandColors.background : const Color(0xFFFDFBFF),
     onSurface: isDark ? BrandColors.text : const Color(0xFF1A1C1E),
     surfaceContainerHighest:
