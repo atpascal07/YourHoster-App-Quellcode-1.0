@@ -142,8 +142,24 @@ jobs:
         working-directory: flutter
         run: flutter build ios --release --no-codesign
 
+      # Unsignedes IPA (wie der Ionic-AltStore-Workflow) – AltStore re-signiert
+      # es mit der Apple-ID des Nutzers. Runner.app allein lässt sich nicht
+      # über AltStore installieren, ein .ipa ist nötig.
+      - name: IPA für AltStore packen
+        working-directory: flutter
+        run: |
+          mkdir -p build/Payload
+          cp -R build/ios/iphoneos/Runner.app build/Payload/
+          cd build && zip -qry YourHoster.ipa Payload
+
       - uses: actions/upload-artifact@v4
         with:
           name: yourhoster-app-ios-unsigned
           path: flutter/build/ios/iphoneos/Runner.app
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YourHoster-ipa
+          path: flutter/build/YourHoster.ipa
           if-no-files-found: error
