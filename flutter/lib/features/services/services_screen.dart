@@ -178,7 +178,6 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
       return FailureView(error: _error, retry: _load);
     }
 
-    final all = [..._servers, ..._shared];
     return Scaffold(
       appBar: AppBar(
         title: const Text(''),
