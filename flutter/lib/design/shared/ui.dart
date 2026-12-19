@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/api_error.dart';
@@ -171,7 +171,7 @@ class EmptyBox extends StatelessWidget {
           Text(
             text,
             textAlign: TextAlign.center,
-            style: TextStyle(color: BrandColors.muted),
+            style: const TextStyle(color: BrandColors.muted),
           ),
         ],
       ),

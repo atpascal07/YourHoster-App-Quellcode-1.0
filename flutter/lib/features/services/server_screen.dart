@@ -1,11 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/api/api_client.dart';
 import '../../core/api/api_error.dart';
 import '../../core/providers.dart';
 import '../../core/utils/external.dart';
@@ -140,8 +139,9 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
     } on ApiError catch (e) {
       if (mounted) await showToast(context, e.message, error: true);
     } finally {
-      Timer(const Duration(seconds: 2, milliseconds: 500),
-          () => mounted && setState(() => _powerBusy = false));
+      Timer(const Duration(seconds: 2, milliseconds: 500), () {
+        if (mounted) setState(() => _powerBusy = false);
+      });
     }
   }
 
@@ -273,7 +273,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
               Icon(icon, size: 15, color: BrandColors.muted),
               const SizedBox(width: 6),
               Text(label,
-                  style: TextStyle(fontSize: 13, color: BrandColors.muted)),
+                  style: const TextStyle(fontSize: 13, color: BrandColors.muted)),
               const Spacer(),
               Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
             ],
@@ -283,7 +283,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
               padding: const EdgeInsets.only(top: 2, left: 21),
               child: Text(sub,
                   style:
-                      TextStyle(fontSize: 12, color: BrandColors.muted)),
+                      const TextStyle(fontSize: 12, color: BrandColors.muted)),
             ),
           if (pct != null) ...[
             const SizedBox(height: 6),
@@ -304,7 +304,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
 
   Widget _historySection() {
     final d = _history;
-    final points = (d?['points'] as List?)?.whereType<Map>() ?? const [];
+    final points = (d?['points'] as List?)?.whereType<Map>().toList() ?? const <Map>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -335,7 +335,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
         ),
         CardBox(
           child: points.length < 2
-              ? Text(
+              ? const Text(
                   'Der Verlauf füllt sich in den nächsten Minuten.',
                   style: TextStyle(color: BrandColors.muted, fontSize: 13),
                 )
@@ -375,7 +375,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
                       fontSize: 13, fontWeight: FontWeight.w700)),
               Text(
                 '${fmt(last)} · Spitze ${fmt(peak)}',
-                style: TextStyle(fontSize: 12, color: BrandColors.muted),
+                style: const TextStyle(fontSize: 12, color: BrandColors.muted),
               ),
             ],
           ),
@@ -562,7 +562,6 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
     }
 
     final s = _server ?? const <String, dynamic>{};
-    final can = _can ?? const <String, dynamic>{};
     final st = _status ?? const <String, dynamic>{};
     final stateKey = (st['state'] ??
             (s['suspended'] == true
@@ -616,7 +615,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Serveradresse',
+                    const Text('Serveradresse',
                         style: TextStyle(
                             fontSize: 12,
                             color: BrandColors.muted,
@@ -645,7 +644,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    const Text(
                       'Spieler geben diese Adresse im Spiel ein.',
                       style: TextStyle(
                           fontSize: 12, color: BrandColors.muted),
@@ -683,7 +682,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
               ),
               _meter(
                 'Speicher',
-                Icons.disk_full_outlined,
+                Icons.storage,
                 formatBytes((disk['used'] as num?) ?? 0),
                 disk['limit'] != null
                     ? 'von ${formatBytes(disk['limit'] as num)}'
@@ -711,7 +710,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
               CardBox(
                 child: Column(
                   children: [
-                    Text('Spieler online',
+                    const Text('Spieler online',
                         style: TextStyle(
                             fontSize: 12, color: BrandColors.muted)),
                     const SizedBox(height: 4),
@@ -726,7 +725,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
                         child: Text(
                           (players['names'] as List).join(', '),
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                               fontSize: 12, color: BrandColors.muted),
                         ),
                       ),
@@ -736,7 +735,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
                         child: Text(
                           players['motd'].toString(),
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                               fontSize: 12, color: BrandColors.muted),
                         ),
                       ),
