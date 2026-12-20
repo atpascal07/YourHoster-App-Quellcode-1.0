@@ -1,8 +1,8 @@
 import SwiftUI
 
-// ── Noch nicht migrierte Screens (Platzhalter, deutsche Texte) ──────────────
-// Reihenfolge der weiteren Migration: Account → Shop → Team.
-// Support und Finanzen sind migriert (Batch 3a).
+// ── Tab-Stacks mit eigenen Navigationspfaden ───────────────────────────────
+// Alle Flutter-Screens sind migriert; hier bleiben nur die drei
+// Tab-Container (Support, Finanzen, Konto) mit ihren destinations.
 
 struct SupportTabView: View {
     @EnvironmentObject var router: AppRouter
@@ -82,58 +82,5 @@ struct AccountTabView: View {
                     }
                 }
         }
-    }
-}
-
-/// Sub-Screens unter Server-Detail – 1:1-Texte der Flutter-Placeholder.
-struct SubPlaceholderView: View {
-    let title: String
-    let serverId: String
-
-    private var note: String {
-        switch title {
-        case "Backups":
-            return "In der Mobile-Phase noch nicht eingebunden"
-        case "Datenbanken":
-            return "Diese Funktion ist nur in der Web-App verfügbar"
-        case "Startparameter", "Mitglieder":
-            return "Nur in der Web-App verfügbar"
-        default:
-            return "Diese Funktion ist nur in der Web-App verfügbar"
-        }
-    }
-
-    var body: some View {
-        ScrollView {
-            CardBox {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(title)
-                        .font(.title3.weight(.bold))
-                    Text(note)
-                        .font(.subheadline)
-                        .foregroundStyle(Brand.muted)
-                }
-            }
-            .padding(16)
-        }
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-// ── Einzelne Platzhalter-Ziele (Router) ─────────────────────────────────────
-
-struct TicketNewView: View {
-    var body: some View {
-        ScrollView {
-            CardBox {
-                Text("Neues Ticket folgt im nächsten Migrationsschritt.")
-                    .font(.subheadline)
-                    .foregroundStyle(Brand.muted)
-            }
-            .padding(16)
-        }
-        .navigationTitle("Neues Ticket")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
