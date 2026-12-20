@@ -78,14 +78,14 @@ struct ServerDetailView: View {
                     historySection
 
                     SectionTitle("Verwalten")
-                    CardBox(padding: EdgeInsets.zero) {
+                    CardBox(padding: EdgeInsets()) {
                         VStack(alignment: .leading, spacing: 0) {
                             manageRows
                         }
                     }
 
                     SectionTitle("")
-                    CardBox(padding: EdgeInsets.zero) {
+                    CardBox(padding: EdgeInsets()) {
                         VStack(alignment: .leading, spacing: 0) {
                             if (s["owner"] as? Bool) == true {
                                 NavRow(icon: "arrow.clockwise.circle",
@@ -552,6 +552,7 @@ struct ServerDetailView: View {
         if signal == "stop" {
             let ok = await formAsk(
                 title: "Server wirklich stoppen?",
+                fields: [],
                 button: "Stoppen",
                 submit: { _ in
                     await self.doPower(signal: signal)
