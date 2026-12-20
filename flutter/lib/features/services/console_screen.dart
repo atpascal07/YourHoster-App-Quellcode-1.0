@@ -40,7 +40,7 @@ class _ConsoleScreenState extends ConsumerState<ConsoleScreen> {
     _socket?.close();
     _socket = ConsoleSocket(
       api: ref.read(apiClientProvider),
-      serverId: '${widget.serverId}',
+      serverId: widget.serverId,
       onConnected: () {
         if (mounted) setState(_lines.clear);
       },
