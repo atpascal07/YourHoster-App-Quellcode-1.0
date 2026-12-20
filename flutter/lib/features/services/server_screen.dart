@@ -18,7 +18,7 @@ import '../../design/shared/ui.dart';
 class ServerScreen extends ConsumerStatefulWidget {
   const ServerScreen({super.key, required this.serverId});
 
-  final int serverId;
+  final String serverId;
 
   @override
   ConsumerState<ServerScreen> createState() => _ServerScreenState();
@@ -36,7 +36,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
   bool _powerBusy = false;
   Timer? _poll;
 
-  int get id => widget.serverId;
+  String get id => widget.serverId;
 
   @override
   void initState() {

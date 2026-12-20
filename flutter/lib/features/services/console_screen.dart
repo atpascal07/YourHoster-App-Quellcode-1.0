@@ -14,7 +14,7 @@ import '../../design/shared/ui.dart';
 class ConsoleScreen extends ConsumerStatefulWidget {
   const ConsoleScreen({super.key, required this.serverId});
 
-  final int serverId;
+  final String serverId;
 
   @override
   ConsumerState<ConsoleScreen> createState() => _ConsoleScreenState();

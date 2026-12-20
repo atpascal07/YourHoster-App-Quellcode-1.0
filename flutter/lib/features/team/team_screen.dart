@@ -360,7 +360,7 @@ class _TeamTicketsScreenState extends ConsumerState<TeamTicketsScreen> {
 class TeamTicketScreen extends ConsumerStatefulWidget {
   const TeamTicketScreen({super.key, required this.ticketId});
 
-  final int ticketId;
+  final String ticketId;
 
   @override
   ConsumerState<TeamTicketScreen> createState() =>
@@ -376,7 +376,7 @@ class _TeamTicketScreenState extends ConsumerState<TeamTicketScreen> {
   Object? _error;
   final _body = TextEditingController();
 
-  int get id => widget.ticketId;
+  String get id => widget.ticketId;
 
   @override
   void initState() {

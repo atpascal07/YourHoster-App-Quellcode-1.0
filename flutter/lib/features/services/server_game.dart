@@ -25,7 +25,7 @@ class _PlayersScreenState extends ConsumerState<PlayersScreen> {
   bool _loading = true;
   Object? _error;
 
-  int get id => widget.serverId;
+  String get id => widget.serverId;
 
   @override
   void initState() {
@@ -249,7 +249,7 @@ class _SchedulesScreenState extends ConsumerState<SchedulesScreen> {
   bool _loading = true;
   Object? _error;
 
-  int get id => widget.serverId;
+  String get id => widget.serverId;
 
   @override
   void initState() {
@@ -478,7 +478,7 @@ class _PropertiesScreenState extends ConsumerState<PropertiesScreen> {
   bool _saving = false;
   Object? _error;
 
-  int get id => widget.serverId;
+  String get id => widget.serverId;
 
   @override
   void initState() {
@@ -651,7 +651,7 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
   bool _loading = true;
   Object? _error;
 
-  int get id => widget.serverId;
+  String get id => widget.serverId;
 
   @override
   void initState() {

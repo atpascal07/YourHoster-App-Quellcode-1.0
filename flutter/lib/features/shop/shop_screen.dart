@@ -323,7 +323,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
 class PlanScreen extends ConsumerStatefulWidget {
   const PlanScreen({super.key, required this.planId, this.test = false});
 
-  final int planId;
+  final String planId;
   final bool test;
 
   @override
@@ -349,7 +349,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
   String? _monthly;
   final Map<String, TextEditingController> _env = {};
 
-  int get id => widget.planId;
+  String get id => widget.planId;
 
   @override
   void initState() {
@@ -803,7 +803,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
 class ChangePlanScreen extends ConsumerStatefulWidget {
   const ChangePlanScreen({super.key, required this.subId});
 
-  final int subId;
+  final String subId;
 
   @override
   ConsumerState<ChangePlanScreen> createState() =>
@@ -815,7 +815,7 @@ class _ChangePlanScreenState extends ConsumerState<ChangePlanScreen> {
   bool _loading = true;
   Object? _error;
 
-  int get id => widget.subId;
+  String get id => widget.subId;
 
   @override
   void initState() {
