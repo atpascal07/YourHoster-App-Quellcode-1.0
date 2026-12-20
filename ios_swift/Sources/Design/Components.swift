@@ -340,9 +340,11 @@ final class AskDialogModel: ObservableObject {
 
 /// Vereinfachte Bestätigung (wie `confirmDlg`).
 @MainActor
-func confirmAsk(title: String, okLabel: String = "OK") async -> Bool {
+func confirmAsk(title: String, message: String? = nil,
+                okLabel: String = "OK") async -> Bool {
     await withCheckedContinuation { cont in
-        let alert = UIAlertController(title: title, message: nil, preferredStyle: .alert)
+        let alert = UIAlertController(title: title, message: message,
+                                   preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Abbrechen", style: .cancel) { _ in
             cont.resume(returning: false)
         })

@@ -13,6 +13,7 @@ func webOriginOf(_ apiBase: String) -> String {
 
 /// `POST /handoff {path}` → URL im Browser öffnen (Panel-Seiten ohne
 /// App-Entsprechung, z. B. /admin).
+@MainActor
 func openPanel(session: Session, path: String) async {
     do {
         let r = try await session.api.post("/handoff", body: ["path": path])
@@ -27,7 +28,9 @@ func openPanel(session: Session, path: String) async {
 
 /// `openPanelLink()` der Flutter-App: Panel-Notification-Links öffnen die
 /// passende App-Seite; unbekannte Panel-Pfade gehen über /handoff.
-func openPanelLink(_ raw: String?, session: Session, router: AppRouter) {
+@MainActor
+func openPanelLink(_ raw: String?, session: Session,
+                  router: AppRouter) {
     guard let raw, !raw.isEmpty else { return }
     let origin = webOriginOf(session.api.baseUrl)
     var path = raw
@@ -1166,7 +1169,7 @@ struct SecurityView: View {
     private func logoutOthers() async {
         guard await confirmAsk(
             title: "Andere Geräte abmelden?",
-            text: "Alle Browser und anderen App-Geräte müssen sich neu anmelden. Dieses Gerät bleibt angemeldet.",
+            message: "Alle Browser und anderen App-Geräte müssen sich neu anmelden. Dieses Gerät bleibt angemeldet.",
             okLabel: "Abmelden") else { return }
         do {
             let r = try await session.api.post("/security/logout-others",
@@ -1521,8 +1524,8 @@ struct TokensView: View {
         let isApp = t["app"] as? Bool == true
         guard await confirmAsk(
             title: "„\(t["name"] ?? "")“ entfernen?",
-            text: isApp ? "Das Gerät wird abgemeldet."
-                        : "Skripte mit diesem Token funktionieren sofort nicht mehr.",
+            message: isApp ? "Das Gerät wird abgemeldet."
+                           : "Skripte mit diesem Token funktionieren sofort nicht mehr.",
             okLabel: "Entfernen") else { return }
         do {
             _ = try await session.api.delete("/tokens/\(t["id"] ?? "")")
