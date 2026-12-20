@@ -78,7 +78,7 @@ struct BackupsView: View {
         .onAppear { if items.isEmpty { Task { await load() } } }
         .confirmationDialog(
             active?["name"] as? String ?? "Backup",
-            isPresented: Binding(get: active != nil,
+            isPresented: Binding(get: { active != nil },
                                  set: { if !$0 { active = nil } }),
             presenting: active
         ) { b in
@@ -104,26 +104,30 @@ struct BackupsView: View {
             }
             Button("Abbrechen", role: .cancel) { active = nil }
         } message: { b in
-            let done = b["done"] as? Bool ?? false
-            let ok = b["ok"] as? Bool ?? false
-            let locked = b["locked"] as? Bool ?? false
-            var parts: [String] = []
-            if !done {
-                parts.append("Läuft …")
-            } else if ok {
-                parts.append(formatBytes(
-                    (b["size"] as? NSNumber)?.doubleValue ?? 0))
-            } else {
-                parts.append("Fehlgeschlagen")
-            }
-            let created = (b["created"] as? String) ?? ""
-            let d = fmtDate(created)
-            if !d.isEmpty { parts.append(d) }
-            if locked { parts.append("gesperrt") }
-            var msg = parts.joined(separator: " · ")
-            if done && ok { msg += "\n\nAktion wählen:" }
-            return msg
+            Text(dialogMessage(b))
         }
+    }
+
+    private func dialogMessage(_ b: [String: Any]) -> String {
+        let done = b["done"] as? Bool ?? false
+        let ok = b["ok"] as? Bool ?? false
+        let locked = b["locked"] as? Bool ?? false
+        var parts: [String] = []
+        if !done {
+            parts.append("Läuft …")
+        } else if ok {
+            parts.append(formatBytes(
+                (b["size"] as? NSNumber)?.doubleValue ?? 0))
+        } else {
+            parts.append("Fehlgeschlagen")
+        }
+        let created = (b["created"] as? String) ?? ""
+        let d = fmtDate(created)
+        if !d.isEmpty { parts.append(d) }
+        if locked { parts.append("gesperrt") }
+        var msg = parts.joined(separator: " · ")
+        if done && ok { msg += "\n\nAktion wählen:" }
+        return msg
     }
 
     private func row(_ b: [String: Any]) -> some View {
@@ -209,7 +213,7 @@ struct BackupsView: View {
                 .get("/servers/\(serverId)/backups/\(uuid)/download")
             if let urlStr = r.data["url"] as? String,
                let u = URL(string: urlStr) {
-                UIApplication.shared.open(u)
+                _ = await UIApplication.shared.open(u)
             }
         } catch let e as ApiError {
             ToastCenter.shared.show(e.message, error: true)
@@ -716,9 +720,8 @@ struct MembersView: View {
                     } else {
                         CardBox(padding: EdgeInsets()) {
                             VStack(spacing: 0) {
-                                ForEach(Array(items.enumerated()),
-                                        id: \.offset) { _, m in
-                                    memberRow(m)
+                                ForEach(items.indices, id: \.self) { i in
+                                    memberRow(items[i])
                                 }
                             }
                         }
@@ -735,7 +738,7 @@ struct MembersView: View {
         .onAppear { if items.isEmpty && err == nil { Task { await load() } } }
         .confirmationDialog(
             (active?["name"] as? String) ?? (active?["email"] as? String) ?? "",
-            isPresented: Binding(get: active != nil,
+            isPresented: Binding(get: { active != nil },
                                  set: { if !$0 { active = nil } }),
             presenting: active
         ) { m in
@@ -747,7 +750,7 @@ struct MembersView: View {
             }
             Button("Abbrechen", role: .cancel) { active = nil }
         } message: { m in
-            (m["email"] as? String) ?? ""
+            Text((m["email"] as? String) ?? "")
         }
     }
 
@@ -813,8 +816,8 @@ struct MembersView: View {
                 SheetField(name: "email", label: "E-Mail-Adresse",
                            kind: .email),
                 SheetField(name: "permissions", label: "Darf",
-                           kind: .checks, checked: ["power"],
-                           options: kPerms)
+                           kind: .checks, options: kPerms,
+                           checked: ["power"])
             ],
             button: "Einladung senden",
             submit: { v in
@@ -835,8 +838,8 @@ struct MembersView: View {
             title: "Rechte",
             fields: [SheetField(
                 name: "permissions", label: "Darf", kind: .checks,
-                checked: (m["permissions"] as? [String]) ?? [],
-                options: kPerms)],
+                options: kPerms,
+                checked: (m["permissions"] as? [String]) ?? [])],
             button: "Speichern",
             submit: { v in
                 do {
