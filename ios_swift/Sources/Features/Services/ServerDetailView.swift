@@ -196,7 +196,7 @@ struct ServerDetailView: View {
 
         return CardBox {
             VStack(alignment: .leading, spacing: 12) {
-                usageRow(title: "CPU", pct: cpu, current: cpu)
+                usageRow(title: "CPU", pct: cpu)
                 usageRow(title: "RAM", pct: ramPct,
                          current: ram.map { ($0["used"] as? Double).map(formatBytes) } ?? nil,
                          total: ram.map { ($0["total"] as? Double).map(formatBytes) } ?? nil)
@@ -561,7 +561,7 @@ private struct ChartLegend: View {
             let maxV = max(pts.map({ $0.cpu }).max() ?? 1,
                            pts.map({ $0.mem }).max() ?? 1, 1) * 1.15
 
-            func point(_ p: (t: Double, cpu: Double), y: Bool) -> CGPoint {
+            func point(_ p: (t: Double, cpu: Double, mem: Double), y: Bool) -> CGPoint {
                 let x = (p.t - minT) / (maxT - minT) * Double(size.width)
                 let v = y ? p.mem : p.cpu
                 let yy = Double(size.height) - (v / maxV) * Double(size.height)
@@ -570,11 +570,10 @@ private struct ChartLegend: View {
 
             // RAM-Flächen
             var memPath = Path()
-            let memPts = pts.map { (t: $0.t, cpu: $0.mem) }
-            if let first = memPts.first {
+            if let first = pts.first {
                 memPath.move(to: CGPoint(x: 0, y: Double(size.height)))
                 memPath.addLine(to: point(first, y: true))
-                for p in memPts.dropFirst() { memPath.addLine(to: point(p, y: true)) }
+                for p in pts.dropFirst() { memPath.addLine(to: point(p, y: true)) }
                 memPath.addLine(to: CGPoint(x: Double(size.width), y: Double(size.height)))
                 memPath.closeSubpath()
                 context.fill(memPath, with: .color(Brand.info.opacity(0.18)))
@@ -582,7 +581,7 @@ private struct ChartLegend: View {
 
             // RAM-Linie
             var memLine = Path()
-            for (i, p) in memPts.enumerated() {
+            for (i, p) in pts.enumerated() {
                 let pt = point(p, y: true)
                 if i == 0 { memLine.move(to: pt) } else { memLine.addLine(to: pt) }
             }

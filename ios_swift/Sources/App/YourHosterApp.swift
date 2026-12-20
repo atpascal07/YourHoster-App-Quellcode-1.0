@@ -30,7 +30,8 @@ struct RootContainer: View {
         case .unauthenticated:
             LoginView(session: session)
         case .authenticated:
-            RootView(session: session)
+            RootView()
+                .environmentObject(session)
         }
     }
 }
