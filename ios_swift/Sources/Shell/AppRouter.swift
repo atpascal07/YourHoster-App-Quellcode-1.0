@@ -11,6 +11,12 @@ enum Route: Hashable {
     case changelog
     case shop
     case ticketNew(serverId: String?)
+    case ticket(String)
+    case help
+    case helpArticle(String)
+    case wallet
+    case manage(String)
+    case changePlan(String)
 }
 
 /// Sub-Screens unter `/services/server/{id}/…`.
@@ -55,6 +61,12 @@ final class AppRouter: ObservableObject {
 
     /// Pfad des Übersicht-Stacks (z. B. News → Changelog, Schritt → Shop).
     @Published var overviewPath: [Route] = []
+
+    /// Pfad des Support-Stacks (Tickets, Hilfe-Center).
+    @Published var supportPath: [Route] = []
+
+    /// Pfad des Finanzen-Stacks (Guthaben, Abo verwalten).
+    @Published var billingPath: [Route] = []
 
     /// Servernamen für die Kopfzeilen der Sub-Screens (aus dem Detail).
     var serverNames: [String: String] = [:]

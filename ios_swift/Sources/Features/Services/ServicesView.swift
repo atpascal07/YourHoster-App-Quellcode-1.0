@@ -126,8 +126,8 @@ struct ServicesView: View {
             subScreen(sub, id: id)
         case .shop:
             ShopView()
-        case .ticketNew:
-            TicketNewView()
+        case .ticketNew(let sid):
+            NewTicketView(serverId: sid)
         default:
             EmptyView()
         }

@@ -79,8 +79,8 @@ extension View {
                 ShopView()
             case .changelog:
                 ChangelogView()
-            case .ticketNew:
-                TicketNewView()
+            case .ticketNew(let sid):
+                NewTicketView(serverId: sid)
             default:
                 EmptyView()
             }

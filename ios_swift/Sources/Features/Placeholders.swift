@@ -1,51 +1,55 @@
 import SwiftUI
 
 // ── Noch nicht migrierte Screens (Platzhalter, deutsche Texte) ──────────────
-// Reihenfolge der weiteren Migration: Support → Finanzen → Account →
-// Shop → Team → Sub-Screens unter Server-Detail.
+// Reihenfolge der weiteren Migration: Account → Shop → Team.
+// Support und Finanzen sind migriert (Batch 3a).
 
 struct SupportTabView: View {
+    @EnvironmentObject var router: AppRouter
+
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                CardBox {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Support")
-                            .font(.title2.weight(.bold))
-                        Text("In dieser Phase noch nicht eingebunden.")
-                            .font(.subheadline)
-                            .foregroundStyle(Brand.muted)
-                        Text("Tickets, Chat und Helpcenter folgen im nächsten Migrationsschritt.")
-                            .font(.subheadline)
-                            .foregroundStyle(Brand.muted)
+        NavigationStack(path: $router.supportPath) {
+            SupportView()
+                .navigationDestination(for: Route.self) { route in
+                    switch route {
+                    case .ticket(let id):
+                        TicketView(ticketId: id)
+                    case .ticketNew(let sid):
+                        NewTicketView(serverId: sid)
+                    case .help:
+                        HelpView()
+                    case .helpArticle(let id):
+                        ArticleView(articleId: id)
+                    default:
+                        EmptyView()
                     }
                 }
-                .padding(16)
-            }
-            .navigationTitle("Support")
         }
     }
 }
 
 struct BillingTabView: View {
+    @EnvironmentObject var router: AppRouter
+
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                CardBox {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Finanzen")
-                            .font(.title2.weight(.bold))
-                        Text("In dieser Phase noch nicht eingebunden.")
-                            .font(.subheadline)
-                            .foregroundStyle(Brand.muted)
-                        Text("Rechnungen, Zahlungsarten und Gutschein-Codes folgen im nächsten Migrationsschritt.")
-                            .font(.subheadline)
-                            .foregroundStyle(Brand.muted)
+        NavigationStack(path: $router.billingPath) {
+            BillingView()
+                .navigationDestination(for: Route.self) { route in
+                    switch route {
+                    case .wallet:
+                        WalletView()
+                    case .manage(let id):
+                        ManageView(subId: id)
+                    case .changePlan(let id):
+                        // Paketwechsel folgt mit dem Shop-Batch.
+                        SubPlaceholderView(title: "Paket wechseln",
+                                           serverId: id)
+                    case .shop:
+                        ShopView()
+                    default:
+                        EmptyView()
                     }
                 }
-                .padding(16)
-            }
-            .navigationTitle("Finanzen")
         }
     }
 }
@@ -79,7 +83,7 @@ struct AccountTabView: View {
                 case .notifications: NotificationsView()
                 case .changelog: ChangelogView()
                 case .shop: ShopView()
-                case .ticketNew: TicketNewView()
+                case .ticketNew(let sid): NewTicketView(serverId: sid)
                 default: EmptyView()
                 }
             }
