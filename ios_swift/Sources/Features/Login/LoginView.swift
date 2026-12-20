@@ -13,7 +13,7 @@ struct LoginView: View {
 
     private enum Field { case email, password, code }
 
-    private var webOrigin: String { webOrigin(of: session.api.baseUrl) }
+    private var webOriginBase: String { webOrigin(of: session.api.baseUrl) }
 
     var body: some View {
         ZStack {
@@ -133,7 +133,7 @@ struct LoginView: View {
     }
 
     private func openWeb(_ path: String) {
-        guard let url = URL(string: webOrigin + path) else { return }
+        guard let url = URL(string: webOriginBase + path) else { return }
         UIApplication.shared.open(url)
     }
 }

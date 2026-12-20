@@ -98,8 +98,9 @@ final class Session: ObservableObject {
             error = e.message
             return false
         } catch {
+            // self.error: der nackte catch bindet ein eigenes `error`!
             loading = false
-            error = "Etwas ist schiefgelaufen."
+            self.error = "Etwas ist schiefgelaufen."
             return false
         }
     }
