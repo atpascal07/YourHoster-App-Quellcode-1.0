@@ -52,6 +52,9 @@ final class AppRouter: ObservableObject {
     /// Server, den der Services-Tab beim nächsten Erscheinen öffnen soll.
     @Published var pendingServer: Int?
 
+    /// Pfad des Übersicht-Stacks (z. B. News → Changelog, Schritt → Shop).
+    @Published var overviewPath: [Route] = []
+
     /// Tab wechseln (wie `context.go('/billing')` usw.).
     func go(_ t: Tab) { tab = t }
 

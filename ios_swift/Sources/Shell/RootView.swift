@@ -8,7 +8,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $router.tab) {
-            NavigationStack {
+            NavigationStack(path: $router.overviewPath) {
                 OverviewView()
                     .serverDestinations()
             }
@@ -52,6 +52,10 @@ extension View {
                 NotificationsView()
             case .shop:
                 ShopView()
+            case .changelog:
+                ChangelogView()
+            case .ticketNew:
+                TicketNewView()
             default:
                 EmptyView()
             }
