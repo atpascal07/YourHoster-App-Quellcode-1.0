@@ -408,8 +408,8 @@ struct TeamTicketView: View {
     @ViewBuilder
     private func messageBox(_ m: [String: Any]) -> some View {
         let isInternal = m["internal"] as? Bool ?? false
-        var head = "\(m["name"] ?? "") · \(m["at"] ?? "")"
-        if isInternal { head += " · intern" }
+        let base = "\(m["name"] ?? "") · \(m["at"] ?? "")"
+        let head = isInternal ? base + " · intern" : base
         VStack(alignment: .leading, spacing: 4) {
             Text(head)
                 .font(.system(size: 11))
