@@ -4,7 +4,7 @@ import UIKit
 /// Live-Konsole – Ausgabe, Statuszeile und Befehlskomposition wie
 /// `consoleScreen()` der Flutter-App.
 struct ConsoleView: View {
-    let serverId: Int
+    let serverId: String
     @EnvironmentObject var session: Session
 
     @State private var lines: [(text: String, muted: Bool)] = []
@@ -94,7 +94,7 @@ struct ConsoleView: View {
     }
 
     private func connect() {
-        let s = ConsoleSocket(api: session.api, serverId: String(serverId))
+        let s = ConsoleSocket(api: session.api, serverId: serverId)
         s.onConnected = { lines = [] }
         s.onStatusText = { status = $0 }
         s.onOutput = { add($0, muted: false) }

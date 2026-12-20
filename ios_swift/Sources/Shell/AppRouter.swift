@@ -2,15 +2,15 @@ import SwiftUI
 
 /// Navigationsziele – entsprechen den Pfaden der Flutter-App.
 enum Route: Hashable {
-    case server(Int)
-    case console(Int)
-    case sub(ServerSub, serverId: Int)
+    case server(String)
+    case console(String)
+    case sub(ServerSub, serverId: String)
     case notifications
     case profile
     case security
     case changelog
     case shop
-    case ticketNew(serverId: Int?)
+    case ticketNew(serverId: String?)
 }
 
 /// Sub-Screens unter `/services/server/{id}/…`.
@@ -49,8 +49,9 @@ final class AppRouter: ObservableObject {
     /// (z. B. /account/security aus Hinweisen der Übersicht).
     @Published var pendingAccount: Route?
 
-    /// Server, den der Services-Tab beim nächsten Erscheinen öffnen soll.
-    @Published var pendingServer: Int?
+    /// Pfad des Dienste-Stacks (Server-Detail etc.) – wird beim Öffnen
+    /// direkt beschickt, damit kein onReceive-Timing verloren geht.
+    @Published var servicesPath: [Route] = []
 
     /// Pfad des Übersicht-Stacks (z. B. News → Changelog, Schritt → Shop).
     @Published var overviewPath: [Route] = []
@@ -59,8 +60,10 @@ final class AppRouter: ObservableObject {
     func go(_ t: Tab) { tab = t }
 
     /// Server-Detail öffnen (Tab-Wechsel + Push, wie `push('/services/server/x')`).
-    func openServer(_ id: Int) {
-        pendingServer = id
+    func openServer(_ sid: String) {
+        if servicesPath.last != .server(sid) {
+            servicesPath.append(.server(sid))
+        }
         tab = .services
     }
 

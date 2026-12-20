@@ -5,7 +5,7 @@ import UIKit
 /// Verlauf (3 Charts), „Verwalten“-Menü und Gefahren-Zeile.
 /// 1:1 nach `ServerScreen` der Flutter-App (Key `state` aus `/status`).
 struct ServerDetailView: View {
-    let serverId: Int
+    let serverId: String
     @EnvironmentObject var session: Session
     @EnvironmentObject var router: AppRouter
 
@@ -20,7 +20,7 @@ struct ServerDetailView: View {
     @State private var timer: Timer?
     @State private var name = ""
 
-    init(serverId: Int) {
+    init(serverId: String) {
         self.serverId = serverId
     }
 
