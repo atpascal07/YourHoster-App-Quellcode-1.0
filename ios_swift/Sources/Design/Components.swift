@@ -99,7 +99,8 @@ struct SectionTitle<Trailing: View>: View {
     var body: some View {
         HStack {
             Text(title)
-                .font(.headline)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(Brand.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
             trailing
         }

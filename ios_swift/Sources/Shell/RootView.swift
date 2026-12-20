@@ -7,6 +7,15 @@ struct RootView: View {
     @StateObject private var router = AppRouter.shared
 
     var body: some View {
+        ZStack {
+            Brand.background.ignoresSafeArea()
+            tabBody
+        }
+        .environmentObject(router)
+        .toastHost()
+    }
+
+    private var tabBody: some View {
         TabView(selection: $router.tab) {
             NavigationStack(path: $router.overviewPath) {
                 OverviewView()
@@ -31,8 +40,6 @@ struct RootView: View {
                 .tabItem { Label("Konto", systemImage: "person.crop.circle") }
                 .tag(AppRouter.Tab.account)
         }
-        .environmentObject(router)
-        .toastHost()
     }
 }
 
