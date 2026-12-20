@@ -454,7 +454,7 @@ struct NewTicketView: View {
     @State private var subject = ""
     @State private var category = ""
     @State private var selectedServer: String?
-    @State private var body = ""
+    @State private var messageText = ""
 
     var body: some View {
         ScrollView {
@@ -484,9 +484,9 @@ struct NewTicketView: View {
                                     }
                             }
                             Picker("Thema", selection: $category) {
-                                ForEach(categories, id: \.self) { c in
-                                    Text("\(c["label"] ?? "")")
-                                        .tag("\(c["key"] ?? "")")
+                                ForEach(categories.indices, id: \.self) { i in
+                                    Text("\(categories[i]["label"] ?? "")")
+                                        .tag("\(categories[i]["key"] ?? "")")
                                 }
                             }
                             if !servers.isEmpty {
@@ -494,9 +494,9 @@ struct NewTicketView: View {
                                        selection: $selectedServer) {
                                     Text("Kein bestimmter Server")
                                         .tag(String?.none)
-                                    ForEach(servers, id: \.self) { s in
-                                        Text("\(s["name"] ?? "")")
-                                            .tag("\(s["id"] ?? "")" as String?)
+                                    ForEach(servers.indices, id: \.self) { i in
+                                        Text("\(servers[i]["name"] ?? "")")
+                                            .tag("\(servers[i]["id"] ?? "")" as String?)
                                     }
                                 }
                             }
@@ -504,20 +504,20 @@ struct NewTicketView: View {
                                 Text("Nachricht")
                                     .font(.system(size: 12))
                                     .foregroundStyle(Brand.muted)
-                                TextEditor(text: $body)
+                                TextEditor(text: $messageText)
                                     .frame(minHeight: 110)
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 8)
                                             .stroke(Brand.muted.opacity(0.4))
                                     )
-                                Text("\(body.count) / 10000")
+                                Text("\(messageText.count) / 10000")
                                     .font(.caption2)
                                     .foregroundStyle(Brand.muted)
                                     .frame(maxWidth: .infinity,
                                            alignment: .trailing)
-                                    .onChange(of: body) { nv in
+                                    .onChange(of: messageText) { nv in
                                         if nv.count > 10000 {
-                                            body = String(nv.prefix(10000))
+                                            messageText = String(nv.prefix(10000))
                                         }
                                     }
                             }
@@ -538,7 +538,7 @@ struct NewTicketView: View {
                             .disabled(sending
                                       || subject.trimmingCharacters(
                                         in: .whitespaces).isEmpty
-                                      || body.trimmingCharacters(
+                                      || messageText.trimmingCharacters(
                                         in: .whitespaces).isEmpty)
                         }
                     }
@@ -584,7 +584,7 @@ struct NewTicketView: View {
         var bodyDict: [String: Any] = [
             "subject": subject.trimmingCharacters(in: .whitespaces),
             "category": category,
-            "body": body.trimmingCharacters(in: .whitespaces)
+            "body": messageText.trimmingCharacters(in: .whitespaces)
         ]
         if let sid = selectedServer {
             bodyDict["server_id"] = sid
