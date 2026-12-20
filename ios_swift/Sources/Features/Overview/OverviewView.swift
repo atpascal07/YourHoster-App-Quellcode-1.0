@@ -23,12 +23,17 @@ struct OverviewView: View {
                     }
                     .frame(minHeight: 380)
                 } else if let data {
-                    // Kopf: Begrüßung + Glocke mit Unread-Punkt (Flutter: Row).
+                    // Kopf wie Flutter: Übersicht (32pt) + Begrüßung + Glocke.
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text((data["greeting"] as? String) ?? "")
-                                .font(.title3)
-                                .foregroundStyle(Brand.muted)
+                            Text("Übersicht")
+                                .font(.system(size: 32, weight: .heavy))
+                            let greeting = (data["greeting"] as? String) ?? ""
+                            if !greeting.isEmpty {
+                                Text(greeting)
+                                    .font(.title3)
+                                    .foregroundStyle(Brand.muted)
+                            }
                         }
                         Spacer()
                         NavigationLink(value: Route.notifications) {
@@ -140,41 +145,6 @@ struct OverviewView: View {
                         }
                     }
 
-                    // News (eine Map → Changelog).
-                    if let news = data["news"] as? [String: Any] {
-                        SectionTitle("Neuigkeiten")
-                        NavigationLink(value: Route.changelog) {
-                            CardBox {
-                                HStack(spacing: 12) {
-                                    Image(systemName: "newspaper")
-                                        .foregroundStyle(Color.primary)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(news["title"] as? String ?? "")
-                                            .font(.subheadline.weight(.semibold))
-                                            .foregroundStyle(Color.primary)
-                                        let sub = [
-                                            ((news["version"] as? String).map {
-                                                $0.isEmpty ? nil : "Version \($0)"
-                                            }) ?? nil,
-                                            (news["date"] as? String).flatMap {
-                                                $0.isEmpty ? nil : $0
-                                            }
-                                        ].compactMap { $0 }.joined(separator: " · ")
-                                        if !sub.isEmpty {
-                                            Text(sub)
-                                                .font(.caption)
-                                                .foregroundStyle(Brand.muted)
-                                        }
-                                    }
-                                    Spacer()
-                                    Image(systemName: "chevron.right")
-                                        .font(.caption)
-                                        .foregroundStyle(.tertiary)
-                                }
-                            }
-                        }
-                        .buttonStyle(.plain)
-                    }
                 } else {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: 380)
@@ -184,7 +154,7 @@ struct OverviewView: View {
             .padding(.bottom, 24)
         }
         .refreshable { await load() }
-        .navigationTitle("Übersicht")
+        .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             if data == nil { Task { await load() } }
             startTimer()
@@ -396,7 +366,7 @@ struct OverviewView: View {
     /// `_statePill` der Flutter-App: err-conn/err-host/„…“/StatePill.ofState.
     @ViewBuilder
     private func statePill(for s: [String: Any]) -> some View {
-        let key = serverId(from: s).map(String.init).flatMap { states[$0] }
+        let key = serverSid(from: s).flatMap { states[$0] }
         switch key {
         case nil, "":
             StatePill(label: "…", color: Brand.muted)
@@ -433,26 +403,25 @@ struct OverviewView: View {
         var map: [String: String] = [:]
         await withTaskGroup(of: (String, String)?.self) { group in
             for s in servers {
-                guard let id = serverId(from: s) else { continue }
-                let key = String(id)
+                guard let sid = serverSid(from: s) else { continue }
                 if (s["suspended"] as? Bool) == true {
-                    map[key] = "suspended"
+                    map[sid] = "suspended"
                     continue
                 }
                 if (s["ready"] as? Bool) != true {
-                    map[key] = "installing"
+                    map[sid] = "installing"
                     continue
                 }
-                map[key] = "unknown"
+                map[sid] = "unknown"
                 group.addTask { @MainActor in
                     do {
-                        let st = try await session.api.get("/servers/\(id)/status")
+                        let st = try await session.api.get("/servers/\(sid)/status")
                         let state = (st.data["state"] as? String) ?? "unknown"
-                        return (key, state)
+                        return (sid, state)
                     } catch let e as ApiError {
-                        return (key, e.offline ? "err-conn" : "err-host")
+                        return (sid, e.offline ? "err-conn" : "err-host")
                     } catch {
-                        return (key, "err-conn")
+                        return (sid, "err-conn")
                     }
                 }
             }
@@ -474,7 +443,7 @@ struct OverviewView: View {
 
     private func open(_ s: [String: Any]) {
         guard s["pending"] as? Bool != true,
-              let id = serverId(from: s) else { return }
-        router.openServer(id)
+              let sid = serverSid(from: s) else { return }
+        router.openServer(sid)
     }
 }

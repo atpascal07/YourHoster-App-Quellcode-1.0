@@ -408,13 +408,19 @@ func topViewController() -> UIViewController? {
 
 // ── Helper ──────────────────────────────────────────────────────────────────
 
-/// Server-ID robust aus der JSON-Antwort (Int, NSNumber oder String).
-func serverId(from s: [String: Any]) -> Int? {
+/// Server-ID robust aus der JSON-Antwort – das Panel liefert String-IDs
+/// (z. B. '0123456789abcdef01234567'), Zahlen kommen seltener vor.
+func serverSid(from s: [String: Any]) -> String? {
     switch s["id"] {
-    case let i as Int: return i
-    case let n as NSNumber: return n.intValue
-    case let str as String: return Int(str)
-    default: return nil
+    case let str as String:
+        let t = str.trimmingCharacters(in: .whitespaces)
+        return t.isEmpty ? nil : t
+    case let n as NSNumber:
+        return n.stringValue
+    case let i as Int:
+        return String(i)
+    default:
+        return nil
     }
 }
 

@@ -96,7 +96,7 @@ struct AccountTabView: View {
 /// Sub-Screens unter Server-Detail – 1:1-Texte der Flutter-Placeholder.
 struct SubPlaceholderView: View {
     let title: String
-    let serverId: Int
+    let serverId: String
 
     private var note: String {
         switch title {
