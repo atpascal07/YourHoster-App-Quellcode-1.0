@@ -1,13 +1,15 @@
 import SwiftUI
 
 /// `GET /servers` – eingerichtete, gemeinsame und ausstehende Server,
-/// „Jetzt bestellen“ → Shop. Entspricht `ServicesScreen` der Flutter-App.
+/// „Jetzt bestellen“ → Shop. Status-Pillen wie `_refreshStatuses`/`_serverRow`
+/// der Flutter-App (Fetch `/servers/{id}/status`, Key `state`).
 struct ServicesView: View {
     @EnvironmentObject var session: Session
     @EnvironmentObject var router: AppRouter
 
     @State private var data: [String: Any]?
     @State private var err: String?
+    @State private var rowStates: [Int: (label: String, color: Color)] = [:]
     @State private var path: [Route] = []
 
     var body: some View {
@@ -20,7 +22,8 @@ struct ServicesView: View {
                         }
                         .frame(minHeight: 380)
                     } else if let data {
-                        if let shared = data["shared"] as? [[String: Any]], !shared.isEmpty {
+                        if let shared = data["shared"] as? [[String: Any]],
+                           !shared.isEmpty {
                             SectionTitle("Geteilte Server")
                             ForEach(Array(shared.enumerated()), id: \.offset) { _, s in
                                 row(s)
@@ -40,7 +43,8 @@ struct ServicesView: View {
                                 }
                             }
                         }
-                        if let pending = data["pending"] as? [[String: Any]], !pending.isEmpty {
+                        if let pending = data["pending"] as? [[String: Any]],
+                           !pending.isEmpty {
                             SectionTitle("Einrichtung")
                             ForEach(Array(pending.enumerated()), id: \.offset) { _, p in
                                 CardBox {
@@ -48,7 +52,7 @@ struct ServicesView: View {
                                         VStack(alignment: .leading, spacing: 6) {
                                             Text(p["name"] as? String ?? "Dein Server")
                                                 .font(.subheadline.weight(.semibold))
-                                            if p["failed"] as? Bool == true {
+                                            if (p["status"] as? String) == "failed" {
                                                 Text("Einrichtung fehlgeschlagen – wir kümmern uns darum.")
                                                     .font(.caption)
                                                     .foregroundStyle(Brand.error)
@@ -127,6 +131,10 @@ struct ServicesView: View {
             ConsoleView(serverId: id)
         case .sub(let sub, let id):
             SubPlaceholderView(title: sub.title, serverId: id)
+        case .shop:
+            ShopView()
+        case .ticketNew:
+            TicketNewView()
         default:
             EmptyView()
         }
@@ -136,33 +144,38 @@ struct ServicesView: View {
 
     @ViewBuilder
     private func row(_ s: [String: Any]) -> some View {
-        let id = (s["id"] as? Int) ?? -1
-        let state = (s["state"] as? String) ?? (s["status"] as? String) ?? "unknown"
-        let shared = (s["shared"] as? Bool) ?? false
+        let id = serverId(from: s)
+        let ready = (s["ready"] as? Bool) ?? false
+        let suspended = (s["suspended"] as? Bool) == true
+
+        // Fallback exakt wie Flutter: suspended / unknown / installing.
+        let fallbackKey = suspended ? "suspended" : ready ? "unknown" : "installing"
+        let pill: (label: String, color: Color) = {
+            if let id, let st = rowStates[id] { return st }
+            return (serverStateLabel(fallbackKey), serverStateColor(fallbackKey))
+        }()
 
         Button {
-            if s["pending"] as? Bool != true {
-                AppRouter.shared.openServer(id)
+            if let id {
+                router.openServer(id)
             }
         } label: {
-            CardBox {
+            CardBox(padding: EdgeInsets(top: 14, leading: 16,
+                                       bottom: 14, trailing: 16)) {
                 HStack(spacing: 12) {
+                    Image(systemName: "server.rack")
+                        .foregroundStyle(Color.primary)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(s["name"] as? String ?? "")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.primary)
-                        if !serverMeta(s).isEmpty {
-                            Text(serverMeta(s))
+                        let meta = serverMeta(s)
+                        if !meta.isEmpty {
+                            Text(meta)
                                 .font(.caption)
                                 .foregroundStyle(Brand.muted)
                         }
-                        if !shared {
-                            StatePill(state: state)
-                        } else {
-                            Text("Geteilt von \(s["owner_name"] as? String ?? "—")")
-                                .font(.caption)
-                                .foregroundStyle(Brand.muted)
-                        }
+                        StatePill(label: pill.label, color: pill.color)
                     }
                     Spacer()
                     Image(systemName: "chevron.right")
@@ -174,15 +187,51 @@ struct ServicesView: View {
         .buttonStyle(.plain)
     }
 
+    // MARK: - Daten
+
     private func load() async {
         do {
             let res = try await session.api.get("/servers")
             data = res.data as? [String: Any]
             err = nil
+            await refreshStatuses()
         } catch let e as ApiError {
             err = e.message
         } catch {
             err = "Etwas ist schiefgelaufen."
+        }
+    }
+
+    /// `_refreshStatuses`: nur ready & nicht pausierte Server, Key `state`,
+    /// Fehler → „Keine Verbindung“ / „Nicht erreichbar“.
+    private func refreshStatuses() async {
+        guard let data else { return }
+        var list = (data["servers"] as? [[String: Any]] ?? [])
+        list += (data["shared"] as? [[String: Any]] ?? [])
+        await withTaskGroup(of: (Int, (String, Color))?.self) { group in
+            for s in list {
+                guard let id = serverId(from: s) else { continue }
+                if (s["ready"] as? Bool) != true { continue }
+                if (s["suspended"] as? Bool) == true { continue }
+                group.addTask { @MainActor in
+                    do {
+                        let st = try await session.api.get("/servers/\(id)/status")
+                        let state = (st.data["state"] as? String) ?? "unknown"
+                        return (id, (serverStateLabel(state),
+                                     serverStateColor(state)))
+                    } catch let e as ApiError {
+                        return (id, (e.offline ? "Keine Verbindung" : "Nicht erreichbar",
+                                     Brand.error))
+                    } catch {
+                        return (id, ("Keine Verbindung", Brand.error))
+                    }
+                }
+            }
+            var map: [Int: (label: String, color: Color)] = [:]
+            for await item in group {
+                if let item { map[item.0] = item.1 }
+            }
+            rowStates = map
         }
     }
 }
