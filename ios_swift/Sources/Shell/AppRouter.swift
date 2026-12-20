@@ -21,6 +21,10 @@ enum Route: Hashable {
     case tokens
     case ideas
     case team
+    case teamTickets
+    case teamTicket(String)
+    case teamServers
+    case plan(String, test: Bool)
 }
 
 /// Sub-Screens unter `/services/server/{id}/…`.
@@ -72,6 +76,9 @@ final class AppRouter: ObservableObject {
     /// Pfad des Finanzen-Stacks (Guthaben, Abo verwalten).
     @Published var billingPath: [Route] = []
 
+    /// Pfad des Konto-Stacks (Profil, Sicherheit, Team …).
+    @Published var accountPath: [Route] = []
+
     /// Servernamen für die Kopfzeilen der Sub-Screens (aus dem Detail).
     var serverNames: [String: String] = [:]
 
@@ -91,9 +98,23 @@ final class AppRouter: ObservableObject {
         tab = .services
     }
 
-    /// Konto-Sub-Screen anfordern.
+    /// Konto-Sub-Screen öffnen (direkt in den Konto-Stack).
     func pushAccount(_ r: Route) {
-        pendingAccount = r
+        if accountPath.last != r {
+            accountPath.append(r)
+        }
         if tab != .account { tab = .account }
+    }
+
+    /// Shop-Sub-Screen (Paket konfigurieren) im Stack des AKTIVEN Tabs
+    /// öffnen – so liegt der Plan immer im selben Stack wie der Shop.
+    func pushShopPlan(_ r: Route) {
+        switch tab {
+        case .overview: overviewPath.append(r)
+        case .services: servicesPath.append(r)
+        case .billing: billingPath.append(r)
+        case .account: accountPath.append(r)
+        case .support: supportPath.append(r)
+        }
     }
 }
