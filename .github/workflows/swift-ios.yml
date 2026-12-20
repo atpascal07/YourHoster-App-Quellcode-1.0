@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # Log-Push im Fehlerfall in den Branch diag/swift-build.
+  contents: write
 
 jobs:
   ipa:
@@ -28,11 +29,30 @@ jobs:
         working-directory: ios_swift
         run: |
           set -euxo pipefail
+          exec > >(tee /tmp/swift-build.log) 2>&1
           xcodebuild -project YourHoster.xcodeproj -scheme YourHoster \
             -configuration Release -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
             build
+
+      # Bei Fehlern das vollstaendige Log in einen Branch pushen –
+      # api.github.com ist lesbar, die Log-API nicht.
+      - name: Build-Log sichern (diag/swift-build)
+        if: failure()
+        run: |
+          set +e
+          [ -f /tmp/swift-build.log ] || exit 0
+          echo "=== RUN ${{ github.run_id }} ===" >> /tmp/swift-build.log
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "swift-diag"
+          git config user.email "swift-diag@users.noreply.github.com"
+          git checkout -B diag/swift-build
+          cp /tmp/swift-build.log ./swift-build.log
+          git add swift-build.log
+          git commit -m "Swift-Build-Log Run ${{ github.run_id }}" || true
+          git push --force origin diag/swift-build
+          exit 0
 
       - name: Als IPA packen (ad-hoc-codesigniert)
         working-directory: ios_swift
