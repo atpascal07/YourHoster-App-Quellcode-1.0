@@ -1,31 +1,60 @@
 import SwiftUI
 
-/// Tab-Shell: 5 Tabs mit eigenem NavigationStack – Reihenfolge und Titel
-/// identisch zur Alt-App: Übersicht · Dienste · Support · Finanzen · Konto.
-///
-/// Die `TabView` wird auf iOS 26+ automatisch vom System mit Liquid Glass
-/// gerendert (echtes UITabBar-Design), auf älteren Versionen als klassische
-/// TabBar.
+/// App-Shell mit 5 Tabs (Glass-TabBar auf iOS 26) und zentraler Navigation.
+/// Tab-Reihenfolge 1:1 wie `StatefulShellBranch` der Flutter-App.
 struct RootView: View {
-    @ObservedObject var session: Session
+    @EnvironmentObject var session: Session
+    @StateObject private var router = AppRouter.shared
 
     var body: some View {
-        TabView {
-            OverviewTab(session: session)
-                .tabItem { Label("Übersicht", systemImage: "house") }
+        TabView(selection: $router.tab) {
+            NavigationStack {
+                OverviewView()
+                    .serverDestinations()
+            }
+            .tabItem { Label("Übersicht", systemImage: "house.fill") }
+            .tag(AppRouter.Tab.overview)
 
-            ServicesTab(session: session)
-                .tabItem { Label("Dienste", systemImage: "square.stack.3d.up") }
+            ServicesView()
+                .tabItem { Label("Dienste", systemImage: "server.rack") }
+                .tag(AppRouter.Tab.services)
 
-            SupportTab(session: session)
+            SupportTabView()
                 .tabItem { Label("Support", systemImage: "questionmark.circle") }
+                .tag(AppRouter.Tab.support)
 
-            BillingTab(session: session)
-                .tabItem { Label("Finanzen", systemImage: "eurosign") }
+            BillingTabView()
+                .tabItem { Label("Finanzen", systemImage: "creditcard") }
+                .tag(AppRouter.Tab.billing)
 
-            AccountTab(session: session)
-                .tabItem { Label("Konto", systemImage: "person") }
+            AccountTabView()
+                .tabItem { Label("Konto", systemImage: "person.crop.circle") }
+                .tag(AppRouter.Tab.account)
         }
-        .tint(Brand.accent)
+        .environmentObject(router)
+        .toastHost()
+    }
+}
+
+extension View {
+    /// Gemeinsame Navigationsziele für Server-Sub-Screens
+    /// (identisch in Übersicht- und Dienste-Stack).
+    func serverDestinations() -> some View {
+        navigationDestination(for: Route.self) { route in
+            switch route {
+            case .server(let id):
+                ServerDetailView(serverId: id)
+            case .console(let id):
+                ConsoleView(serverId: id)
+            case .sub(let sub, let id):
+                SubPlaceholderView(title: sub.title, serverId: id)
+            case .notifications:
+                NotificationsView()
+            case .shop:
+                ShopView()
+            default:
+                EmptyView()
+            }
+        }
     }
 }
