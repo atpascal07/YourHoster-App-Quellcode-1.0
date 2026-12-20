@@ -56,6 +56,14 @@ final class AppRouter: ObservableObject {
     /// Pfad des Übersicht-Stacks (z. B. News → Changelog, Schritt → Shop).
     @Published var overviewPath: [Route] = []
 
+    /// Servernamen für die Kopfzeilen der Sub-Screens (aus dem Detail).
+    var serverNames: [String: String] = [:]
+
+    func rememberName(_ name: String, sid: String) {
+        guard !name.isEmpty else { return }
+        serverNames[sid] = name
+    }
+
     /// Tab wechseln (wie `context.go('/billing')` usw.).
     func go(_ t: Tab) { tab = t }
 

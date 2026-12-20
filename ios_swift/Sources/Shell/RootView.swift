@@ -43,6 +43,24 @@ struct RootView: View {
     }
 }
 
+/// Sub-Screen zu einem `ServerSub`-Ziel (Batch 2: echte Screens).
+@ViewBuilder
+func subScreen(_ sub: ServerSub, id: String) -> some View {
+    switch sub {
+    case .backups: BackupsView(serverId: id)
+    case .databases: DatabasesView(serverId: id)
+    case .startup: StartupView(serverId: id)
+    case .members: MembersView(serverId: id)
+    case .players: PlayersView(serverId: id)
+    case .schedules: SchedulesView(serverId: id)
+    case .props: PropertiesView(serverId: id)
+    case .version: VersionView(serverId: id)
+    case .mods: ModsView(serverId: id)
+    case .page: PageView(serverId: id)
+    case .console: ConsoleView(serverId: id)
+    }
+}
+
 extension View {
     /// Gemeinsame Navigationsziele für Server-Sub-Screens
     /// (identisch in Übersicht- und Dienste-Stack).
@@ -54,7 +72,7 @@ extension View {
             case .console(let id):
                 ConsoleView(serverId: id)
             case .sub(let sub, let id):
-                SubPlaceholderView(title: sub.title, serverId: id)
+                subScreen(sub, id: id)
             case .notifications:
                 NotificationsView()
             case .shop:
