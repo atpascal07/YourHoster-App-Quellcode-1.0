@@ -25,7 +25,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
   List<dynamic> _shared = const [];
 
   /// Anzeigetext+Farbe je Server (aus /status), wie `data-state`.
-  final Map<int, ({String label, Color color})> _rowStates = {};
+  final Map<String, ({String label, Color color})> _rowStates = {};
 
   bool _loading = true;
   Object? _error;
@@ -67,8 +67,8 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
     final api = ref.read(apiClientProvider);
     for (final s in [..._servers, ..._shared]) {
       if (s is! Map) continue;
-      final id = s['id'];
-      if (id is! int) continue;
+      final id = (s['id'] ?? '').toString();
+      if (id.isEmpty) continue;
       if (s['ready'] != true || s['suspended'] == true) continue;
       try {
         final st = await api.get('/servers/$id/status');
@@ -93,7 +93,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
   }
 
   Widget _serverRow(Map s) {
-    final id = s['id'] is int ? s['id'] as int : 0;
+    final id = (s['id'] ?? '').toString();
     final meta = [
       s['game'],
       s['plan'],
@@ -143,6 +143,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: () {
+        if (id.isEmpty) return;
         HapticFeedback.lightImpact();
         context.push('/services/server/$id', extra: (s['name'] ?? '').toString());
       },
