@@ -130,7 +130,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ],
             const SizedBox(height: 20),
             AdaptiveButton.child(
-              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              style: kUseLiquidGlass && PlatformInfo.isIOS26OrHigher()
+                  ? AdaptiveButtonStyle.prominentGlass
+                  : AdaptiveButtonStyle.filled,
               onPressed: auth.loading ? null : _submit,
               child: auth.loading
                   ? const SizedBox(
@@ -145,12 +147,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 AdaptiveButton(
-              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              style: kUseLiquidGlass && PlatformInfo.isIOS26OrHigher()
+                  ? AdaptiveButtonStyle.prominentGlass
+                  : AdaptiveButtonStyle.filled,
               onPressed: () => _openWeb('/forgot-password'),
               label: 'Passwort vergessen?',
             ),
                 AdaptiveButton(
-              style: PlatformInfo.isIOS26OrHigher() ? AdaptiveButtonStyle.prominentGlass : AdaptiveButtonStyle.filled,
+              style: kUseLiquidGlass && PlatformInfo.isIOS26OrHigher()
+                  ? AdaptiveButtonStyle.prominentGlass
+                  : AdaptiveButtonStyle.filled,
               onPressed: () => _openWeb('/register'),
               label: 'Konto erstellen',
             ),
