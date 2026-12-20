@@ -211,7 +211,7 @@ Widget ticketPill(String status, String label) =>
 class TicketScreen extends ConsumerStatefulWidget {
   const TicketScreen({super.key, required this.ticketId});
 
-  final int ticketId;
+  final String ticketId;
 
   @override
   ConsumerState<TicketScreen> createState() => _TicketScreenState();
@@ -224,7 +224,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
   Object? _error;
   final _reply = TextEditingController();
 
-  int get id => widget.ticketId;
+  String get id => widget.ticketId;
 
   @override
   void initState() {
@@ -527,7 +527,7 @@ class NewTicketScreen extends ConsumerStatefulWidget {
 
   final List<dynamic>? categories;
   final List<dynamic>? servers;
-  final int? serverId;
+  final String? serverId;
 
   @override
   ConsumerState<NewTicketScreen> createState() => _NewTicketScreenState();

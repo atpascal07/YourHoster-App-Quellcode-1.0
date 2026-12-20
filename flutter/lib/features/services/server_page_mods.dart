@@ -31,7 +31,7 @@ class _ModsScreenState extends ConsumerState<ModsScreen> {
   Object? _error;
   final _query = TextEditingController();
 
-  int get id => widget.serverId;
+  String get id => widget.serverId;
 
   @override
   void initState() {
@@ -303,7 +303,7 @@ class _PageScreenState extends ConsumerState<PageScreen> {
   bool _listed = false;
   final Set<String> _tags = {};
 
-  int get id => widget.serverId;
+  String get id => widget.serverId;
 
   @override
   void initState() {

@@ -280,7 +280,7 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
 class ArticleScreen extends ConsumerStatefulWidget {
   const ArticleScreen({super.key, required this.articleId});
 
-  final int articleId;
+  final String articleId;
 
   @override
   ConsumerState<ArticleScreen> createState() => _ArticleScreenState();

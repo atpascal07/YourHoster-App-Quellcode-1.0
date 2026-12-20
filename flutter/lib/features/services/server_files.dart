@@ -14,7 +14,7 @@ import '../../design/shared/ui.dart';
 abstract class ServerSubScreen extends ConsumerStatefulWidget {
   const ServerSubScreen({super.key, required this.serverId, this.serverName});
 
-  final int serverId;
+  final String serverId;
   final String? serverName;
 }
 
@@ -34,7 +34,7 @@ class _BackupsScreenState extends ConsumerState<BackupsScreen> {
   bool _loading = true;
   Object? _error;
 
-  int get id => widget.serverId;
+  String get id => widget.serverId;
 
   @override
   void initState() {
@@ -294,7 +294,7 @@ class _DatabasesScreenState extends ConsumerState<DatabasesScreen> {
   bool _loading = true;
   Object? _error;
 
-  int get id => widget.serverId;
+  String get id => widget.serverId;
 
   @override
   void initState() {
@@ -528,7 +528,7 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
   bool _loading = true;
   Object? _error;
 
-  int get id => widget.serverId;
+  String get id => widget.serverId;
 
   @override
   void initState() {
@@ -712,7 +712,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
   bool _loading = true;
   Object? _error;
 
-  int get id => widget.serverId;
+  String get id => widget.serverId;
 
   @override
   void initState() {

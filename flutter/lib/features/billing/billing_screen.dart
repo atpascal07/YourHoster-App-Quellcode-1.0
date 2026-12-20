@@ -844,7 +844,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
 class ManageScreen extends ConsumerStatefulWidget {
   const ManageScreen({super.key, required this.subId});
 
-  final int subId;
+  final String subId;
 
   @override
   ConsumerState<ManageScreen> createState() => _ManageScreenState();
@@ -855,7 +855,7 @@ class _ManageScreenState extends ConsumerState<ManageScreen> {
   bool _loading = true;
   Object? _error;
 
-  int get id => widget.subId;
+  String get id => widget.subId;
 
   @override
   void initState() {

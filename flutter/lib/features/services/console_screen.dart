@@ -14,7 +14,7 @@ import '../../design/shared/ui.dart';
 class ConsoleScreen extends ConsumerStatefulWidget {
   const ConsoleScreen({super.key, required this.serverId});
 
-  final int serverId;
+  final String serverId;
 
   @override
   ConsumerState<ConsoleScreen> createState() => _ConsoleScreenState();
@@ -40,7 +40,7 @@ class _ConsoleScreenState extends ConsumerState<ConsoleScreen> {
     _socket?.close();
     _socket = ConsoleSocket(
       api: ref.read(apiClientProvider),
-      serverId: '${widget.serverId}',
+      serverId: widget.serverId,
       onConnected: () {
         if (mounted) setState(_lines.clear);
       },

@@ -68,7 +68,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: ':id',
                 builder: (context, state) => TeamTicketScreen(
-                  ticketId: int.parse(state.pathParameters['id']!),
+                  ticketId: state.pathParameters['id']!,
                 ),
               ),
             ],
@@ -86,14 +86,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/shop/plan/:id',
         builder: (context, state) => PlanScreen(
-          planId: int.parse(state.pathParameters['id']!),
+          planId: state.pathParameters['id']!,
           test: state.uri.queryParameters['test'] == '1',
         ),
       ),
       GoRoute(
         path: '/soon/ticket-new',
         builder: (context, state) => NewTicketScreen(
-          serverId: state.extra is int ? state.extra as int : null,
+          serverId: state.extra is String ? state.extra as String : null,
         ),
       ),
       StatefulShellRoute.indexedStack(
@@ -114,13 +114,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(
               path: '/services/server/:id',
               builder: (context, state) => ServerScreen(
-                serverId: int.parse(state.pathParameters['id']!),
+                serverId: state.pathParameters['id']!,
               ),
               routes: [
                 GoRoute(
                   path: 'console',
                   builder: (context, state) => ConsoleScreen(
-                    serverId: int.parse(state.pathParameters['id']!),
+                    serverId: state.pathParameters['id']!,
                   ),
                 ),
                 // Sub-Screens: laufend in Phase 4 migriert – bis dahin
@@ -128,42 +128,42 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(
                   path: 'backups',
                   builder: (context, state) => BackupsScreen(
-                    serverId: int.parse(state.pathParameters['id']!),
+                    serverId: state.pathParameters['id']!,
                     serverName: state.extra as String?,
                   ),
                 ),
                 GoRoute(
                   path: 'databases',
                   builder: (context, state) => DatabasesScreen(
-                    serverId: int.parse(state.pathParameters['id']!),
+                    serverId: state.pathParameters['id']!,
                     serverName: state.extra as String?,
                   ),
                 ),
                 GoRoute(
                   path: 'startup',
                   builder: (context, state) => StartupScreen(
-                    serverId: int.parse(state.pathParameters['id']!),
+                    serverId: state.pathParameters['id']!,
                     serverName: state.extra as String?,
                   ),
                 ),
                 GoRoute(
                   path: 'members',
                   builder: (context, state) => MembersScreen(
-                    serverId: int.parse(state.pathParameters['id']!),
+                    serverId: state.pathParameters['id']!,
                     serverName: state.extra as String?,
                   ),
                 ),
                 GoRoute(
                   path: 'players',
                   builder: (context, state) => PlayersScreen(
-                    serverId: int.parse(state.pathParameters['id']!),
+                    serverId: state.pathParameters['id']!,
                     serverName: state.extra as String?,
                   ),
                 ),
                 GoRoute(
                   path: 'schedules',
                   builder: (context, state) => SchedulesScreen(
-                    serverId: int.parse(state.pathParameters['id']!),
+                    serverId: state.pathParameters['id']!,
                     serverName: state.extra as String?,
                     minecraft: true,
                   ),
@@ -171,28 +171,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(
                   path: 'props',
                   builder: (context, state) => PropertiesScreen(
-                    serverId: int.parse(state.pathParameters['id']!),
+                    serverId: state.pathParameters['id']!,
                     serverName: state.extra as String?,
                   ),
                 ),
                 GoRoute(
                   path: 'version',
                   builder: (context, state) => VersionScreen(
-                    serverId: int.parse(state.pathParameters['id']!),
+                    serverId: state.pathParameters['id']!,
                     serverName: state.extra as String?,
                   ),
                 ),
                 GoRoute(
                   path: 'mods',
                   builder: (context, state) => ModsScreen(
-                    serverId: int.parse(state.pathParameters['id']!),
+                    serverId: state.pathParameters['id']!,
                     serverName: state.extra as String?,
                   ),
                 ),
                 GoRoute(
                   path: 'page',
                   builder: (context, state) => PageScreen(
-                    serverId: int.parse(state.pathParameters['id']!),
+                    serverId: state.pathParameters['id']!,
                     serverName: state.extra as String?,
                   ),
                 ),
@@ -207,7 +207,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(
               path: '/support/ticket/:id',
               builder: (context, state) => TicketScreen(
-                ticketId: int.parse(state.pathParameters['id']!),
+                ticketId: state.pathParameters['id']!,
               ),
             ),
             GoRoute(
@@ -221,7 +221,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(
               path: '/support/help/:id',
               builder: (context, state) => ArticleScreen(
-                articleId: int.parse(state.pathParameters['id']!),
+                articleId: state.pathParameters['id']!,
               ),
             ),
           ]),
@@ -237,13 +237,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(
               path: '/billing/manage/:id',
               builder: (context, state) => ManageScreen(
-                subId: int.parse(state.pathParameters['id']!),
+                subId: state.pathParameters['id']!,
               ),
             ),
             GoRoute(
               path: '/billing/change/:id',
               builder: (context, state) => ChangePlanScreen(
-                subId: int.parse(state.pathParameters['id']!),
+                subId: state.pathParameters['id']!,
               ),
             ),
           ]),
