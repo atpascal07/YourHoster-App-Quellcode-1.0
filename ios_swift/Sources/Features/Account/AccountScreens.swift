@@ -716,7 +716,7 @@ struct ProfileView: View {
         let mailChanged = email.trimmingCharacters(in: .whitespaces)
             .lowercased() != "\(d["email"] ?? "")".lowercased()
         if mailChanged {
-            let ok = await formSheet(
+            guard await formSheet(
                 title: "E-Mail ändern",
                 text: "Bestätige mit deinem Passwort. Danach schicken wir dir einen Bestätigungslink.",
                 fields: [
