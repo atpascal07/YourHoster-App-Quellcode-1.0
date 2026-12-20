@@ -390,7 +390,7 @@ class _WelcomeCard extends StatelessWidget {
   void _stepGo(BuildContext context, Map st) {
     switch (st['key']) {
       case 'email':
-        context.push('/account/me');
+        context.push('/account/profile');
       case 'server':
         context.push('/soon/shop');
       case '2fa':

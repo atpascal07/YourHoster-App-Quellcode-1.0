@@ -61,13 +61,13 @@ void openPanelLink(BuildContext context, WidgetRef ref, String? raw) {
   } else if (path.startsWith('/billing') || path.startsWith('/checkout')) {
     context.go('/billing');
   } else if (path.startsWith('/dashboard')) {
-    context.go('/overview');
+    context.go('/');
   } else if (path.startsWith('/security')) {
     context.push('/account/security');
   } else if (path.startsWith('/account/api')) {
     context.push('/account/tokens');
   } else if (path.startsWith('/account')) {
-    context.push('/account/me');
+    context.push('/account/profile');
   } else if (path.startsWith('/order')) {
     context.push('/soon/shop');
   } else if (path.startsWith('/changelog')) {
@@ -75,7 +75,7 @@ void openPanelLink(BuildContext context, WidgetRef ref, String? raw) {
   } else if (path.startsWith('/ideen')) {
     context.push('/account/ideas');
   } else if (path.startsWith('/guthaben')) {
-    context.push('/wallet');
+    context.push('/billing/wallet');
   } else if (path.startsWith('/hilfe')) {
     context.push('/support/help');
   } else {
