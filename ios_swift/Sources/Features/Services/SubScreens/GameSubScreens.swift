@@ -283,7 +283,7 @@ struct SchedulesView: View {
         .onAppear { if items.isEmpty && err == nil { Task { await load() } } }
         .confirmationDialog(
             active?["name"] as? String ?? "",
-            isPresented: Binding(get: active != nil,
+            isPresented: Binding(get: { active != nil },
                                  set: { if !$0 { active = nil } }),
             presenting: active
         ) { x in
@@ -296,11 +296,16 @@ struct SchedulesView: View {
             }
             Button("Abbrechen", role: .cancel) { active = nil }
         } message: { x in
-            let when = (x["when"] as? String) ?? ""
-            let tasks = ((x["tasks"] as? [String]) ?? []).joined(separator: " → ")
-            return [when, tasks].filter { !$0.isEmpty }
-                .joined(separator: "\n")
+            Text(dialogMessage(x))
         }
+    }
+
+    private func dialogMessage(_ x: [String: Any]) -> String {
+        let when = (x["when"] as? String) ?? ""
+        let tasks = ((x["tasks"] as? [String]) ?? [])
+            .joined(separator: " → ")
+        return [when, tasks].filter { !$0.isEmpty }
+            .joined(separator: "\n")
     }
 
     private func row(_ x: [String: Any]) -> some View {
