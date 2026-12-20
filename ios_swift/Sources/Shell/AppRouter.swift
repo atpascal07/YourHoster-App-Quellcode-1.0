@@ -17,6 +17,10 @@ enum Route: Hashable {
     case wallet
     case manage(String)
     case changePlan(String)
+    case address
+    case tokens
+    case ideas
+    case team
 }
 
 /// Sub-Screens unter `/services/server/{id}/…`.

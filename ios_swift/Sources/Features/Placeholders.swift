@@ -60,39 +60,31 @@ struct AccountTabView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            ScrollView {
-                CardBox {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Profil")
-                            .font(.title2.weight(.bold))
-                        Text("In dieser Phase noch nicht eingebunden.")
-                            .font(.subheadline)
-                            .foregroundStyle(Brand.muted)
-                        Text("Profil, 2FA und Benachrichtigungen folgen im nächsten Migrationsschritt.")
-                            .font(.subheadline)
-                            .foregroundStyle(Brand.muted)
+            AccountView()
+                .navigationDestination(for: Route.self) { route in
+                    switch route {
+                    case .profile: ProfileView()
+                    case .address: AddressView()
+                    case .security: SecurityView()
+                    case .tokens: TokensView()
+                    case .ideas: IdeasView()
+                    case .notifications: NotificationsView()
+                    case .changelog: ChangelogView()
+                    case .shop: ShopView()
+                    case .ticketNew(let sid):
+                        NewTicketView(serverId: sid)
+                    case .team:
+                        SubPlaceholderView(title: "Team-Modus",
+                                           serverId: "")
+                    default: EmptyView()
                     }
                 }
-                .padding(16)
-            }
-            .navigationTitle("Konto")
-            .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .profile: ProfileView()
-                case .security: SecurityView()
-                case .notifications: NotificationsView()
-                case .changelog: ChangelogView()
-                case .shop: ShopView()
-                case .ticketNew(let sid): NewTicketView(serverId: sid)
-                default: EmptyView()
+                .onReceive(router.$pendingAccount) { r in
+                    if let r {
+                        path.append(r)
+                        router.pendingAccount = nil
+                    }
                 }
-            }
-            .onReceive(router.$pendingAccount) { r in
-                if let r {
-                    path.append(r)
-                    router.pendingAccount = nil
-                }
-            }
         }
     }
 }
@@ -134,70 +126,6 @@ struct SubPlaceholderView: View {
 }
 
 // ── Einzelne Platzhalter-Ziele (Router) ─────────────────────────────────────
-
-struct NotificationsView: View {
-    var body: some View {
-        ScrollView {
-            CardBox {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Benachrichtigungen")
-                        .font(.title3.weight(.bold))
-                    Text("Noch keine Benachrichtigungen.")
-                        .font(.subheadline)
-                        .foregroundStyle(Brand.muted)
-                }
-            }
-            .padding(16)
-        }
-        .navigationTitle("Benachrichtigungen")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-struct ProfileView: View {
-    var body: some View {
-        ScrollView {
-            CardBox {
-                Text("Profil folgt im nächsten Migrationsschritt.")
-                    .font(.subheadline)
-                    .foregroundStyle(Brand.muted)
-            }
-            .padding(16)
-        }
-        .navigationTitle("Profil")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-struct SecurityView: View {
-    var body: some View {
-        ScrollView {
-            CardBox {
-                Text("Sicherheit & 2FA folgen im nächsten Migrationsschritt.")
-                    .font(.subheadline)
-                    .foregroundStyle(Brand.muted)
-            }
-            .padding(16)
-        }
-        .navigationTitle("Sicherheit")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-struct ChangelogView: View {
-    var body: some View {
-        ScrollView {
-            CardBox {
-                Text("Changelog folgt im nächsten Migrationsschritt.")
-                    .font(.subheadline)
-                    .foregroundStyle(Brand.muted)
-            }
-            .padding(16)
-        }
-        .navigationTitle("Changelog")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
 
 struct ShopView: View {
     var body: some View {
