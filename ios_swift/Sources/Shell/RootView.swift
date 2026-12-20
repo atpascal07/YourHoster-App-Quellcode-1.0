@@ -77,6 +77,8 @@ extension View {
                 NotificationsView()
             case .shop:
                 ShopView()
+            case .plan(let id, let test):
+                PlanView(planId: id, test: test)
             case .changelog:
                 ChangelogView()
             case .ticketNew(let sid):

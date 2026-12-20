@@ -41,11 +41,11 @@ struct BillingTabView: View {
                     case .manage(let id):
                         ManageView(subId: id)
                     case .changePlan(let id):
-                        // Paketwechsel folgt mit dem Shop-Batch.
-                        SubPlaceholderView(title: "Paket wechseln",
-                                           serverId: id)
+                        ChangePlanView(subId: id)
                     case .shop:
                         ShopView()
+                    case .plan(let id, let test):
+                        PlanView(planId: id, test: test)
                     default:
                         EmptyView()
                     }
@@ -56,10 +56,9 @@ struct BillingTabView: View {
 
 struct AccountTabView: View {
     @EnvironmentObject var router: AppRouter
-    @State private var path: [Route] = []
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $router.accountPath) {
             AccountView()
                 .navigationDestination(for: Route.self) { route in
                     switch route {
@@ -71,18 +70,15 @@ struct AccountTabView: View {
                     case .notifications: NotificationsView()
                     case .changelog: ChangelogView()
                     case .shop: ShopView()
+                    case .plan(let id, let test):
+                        PlanView(planId: id, test: test)
                     case .ticketNew(let sid):
                         NewTicketView(serverId: sid)
-                    case .team:
-                        SubPlaceholderView(title: "Team-Modus",
-                                           serverId: "")
+                    case .team: TeamView()
+                    case .teamTickets: TeamTicketsView()
+                    case .teamTicket(let id): TeamTicketView(ticketId: id)
+                    case .teamServers: TeamServersView()
                     default: EmptyView()
-                    }
-                }
-                .onReceive(router.$pendingAccount) { r in
-                    if let r {
-                        path.append(r)
-                        router.pendingAccount = nil
                     }
                 }
         }
@@ -126,25 +122,6 @@ struct SubPlaceholderView: View {
 }
 
 // ── Einzelne Platzhalter-Ziele (Router) ─────────────────────────────────────
-
-struct ShopView: View {
-    var body: some View {
-        ScrollView {
-            CardBox {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Shop")
-                        .font(.title3.weight(.bold))
-                    Text("Game-Store folgt im nächsten Migrationsschritt.")
-                        .font(.subheadline)
-                        .foregroundStyle(Brand.muted)
-                }
-            }
-            .padding(16)
-        }
-        .navigationTitle("Shop")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
 
 struct TicketNewView: View {
     var body: some View {
