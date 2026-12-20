@@ -136,7 +136,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                           fontSize: 12, color: BrandColors.muted),
                     ),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/team/tickets'),
+                    onTap: () => context.push('/soon/team/tickets'),
                   ),
                   ListTile(
                     leading: const Icon(Icons.dns_outlined, size: 20),
@@ -147,7 +147,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                         style: TextStyle(
                             fontSize: 12, color: BrandColors.muted)),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/team/servers'),
+                    onTap: () => context.push('/soon/team/servers'),
                   ),
                 ],
               ),
