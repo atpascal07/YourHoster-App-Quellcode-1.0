@@ -123,7 +123,7 @@ struct ServicesView: View {
         case .console(let id):
             ConsoleView(serverId: id)
         case .sub(let sub, let id):
-            SubPlaceholderView(title: sub.title, serverId: id)
+            subScreen(sub, id: id)
         case .shop:
             ShopView()
         case .ticketNew:

@@ -492,7 +492,10 @@ struct ServerDetailView: View {
             server = res.data as? [String: Any]
             can = (server?["can"] as? [String: Any]) ?? [:]
             err = nil
-            if let n = server?["name"] as? String { name = n }
+            if let n = server?["name"] as? String {
+                name = n
+                router.rememberName(n, sid: serverId)
+            }
             await refreshStatus()
             await loadHistory()
             await loadTools()
