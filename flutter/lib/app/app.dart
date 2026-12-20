@@ -33,7 +33,11 @@ class YourHosterApp extends ConsumerWidget {
 
     // Dynamic Color (Monet) aus dem Wallpaper; auf iOS bzw. ohne System-
     // Unterstützung liefert der Builder null → Marken-Seed als Fallback.
-    return DesignScope(
+    // First-Frame-Gate: UiKitView-/Glas-Plattformviews dürfen erst
+    // entstehen, wenn der allererste Flutter-Frame fertig gerendert ist –
+    // sonst stürzt die App auf dem Startbildschirm ab (weiß → sofort zu).
+    return _FirstFrameGate(
+      child: DesignScope(
       target: target,
       child: DynamicColorBuilder(
         builder: (lightDynamic, darkDynamic) {
@@ -129,6 +133,41 @@ class YourHosterApp extends ConsumerWidget {
           );
         },
       ),
+      ),
     );
+  }
+}
+
+/// Rendert zunächst nur einen leeren Frame und gibt den App-Kind-Knoten
+/// frei, sobald der erste Frame vollständig abgeschlossen ist (plus kurze
+/// Pause). Damit werden Plattformviews (UiKitView des Glas-Systems) nie
+/// während der Engine-Initialisierung erzeugt – die bekannte Ursache für
+/// „App öffnet → weißes Bild → sofort wieder zu“.
+class _FirstFrameGate extends StatefulWidget {
+  const _FirstFrameGate({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_FirstFrameGate> createState() => _FirstFrameGateState();
+}
+
+class _FirstFrameGateState extends State<_FirstFrameGate> {
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future<void>.delayed(const Duration(milliseconds: 50), () {
+        if (mounted) setState(() => _ready = true);
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) return const ColoredBox(color: Color(0xFFFFFFFF));
+    return widget.child;
   }
 }

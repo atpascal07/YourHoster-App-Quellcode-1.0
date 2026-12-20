@@ -33,7 +33,8 @@ class AppShell extends StatelessWidget {
       // (Refraction sichtbar); Android behält das M3-Standardverhalten.
       body: shell,
       bottomNavigationBar: AdaptiveBottomNavigationBar(
-        useNativeBottomBar: true,
+        // Kill-Switch: false = CupertinoTabBar-Fallback ohne Plattformview.
+        useNativeBottomBar: kUseLiquidGlass,
         selectedIndex: shell.currentIndex,
         onTap: _go,
         items: [
