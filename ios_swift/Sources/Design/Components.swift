@@ -357,7 +357,8 @@ func confirmAsk(title: String, okLabel: String = "OK") async -> Bool {
 @MainActor
 func formAsk(title: String, text: String = "", fields: [AskField],
              button: String = "OK", danger: Bool = false,
-             submit: @escaping ([String: String]) async -> String?) async -> [String: String]? {
+             submit: @escaping ([String: String]) async -> String? = { _ in nil }
+        ) async -> [String: String]? {
     await withCheckedContinuation { cont in
         let alert = UIAlertController(title: title, message: text.isEmpty ? nil : text,
                                       preferredStyle: .alert)
