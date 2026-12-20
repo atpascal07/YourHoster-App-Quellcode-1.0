@@ -290,7 +290,7 @@ struct BillingView: View {
             let r = try await session.api.get("/invoices/\(iid)/link")
             if let urlStr = r.data["url"] as? String,
                let u = URL(string: urlStr) {
-                UIApplication.shared.open(u)
+                _ = await UIApplication.shared.open(u)
             }
         } catch let e as ApiError {
             ToastCenter.shared.show(e.message, error: true)
