@@ -318,6 +318,7 @@ class _WelcomeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 width: 34,
@@ -334,19 +335,27 @@ class _WelcomeCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Erste Schritte',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.w700)),
                     Text('$done von $total erledigt',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall
                             ?.copyWith(color: BrandColors.muted)),
                   ],
                 ),
               ),
-              AdaptiveButton(
-              onPressed: onHide,
-              label: 'Ausblenden',
-              style: AdaptiveButtonStyle.glass,
-            ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 132),
+                child: AdaptiveButton(
+                  onPressed: onHide,
+                  label: 'Ausblenden',
+                  style: AdaptiveButtonStyle.glass,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
