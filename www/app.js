@@ -3,7 +3,7 @@
 (() => {
     'use strict';
 
-    const VERSION = '1.0';
+    const VERSION = '1.1';
     const DEFAULT_API = 'https://yourhoster.at/api/v1/app';
     const API = (() => { try { return localStorage.getItem('yh-api') || DEFAULT_API; } catch { return DEFAULT_API; } })();
     const WEB = API.replace(/\/api\/v1\/app\/?$/, '');
@@ -295,6 +295,7 @@
                 token = res.token;
                 me = res.user;
                 await store.set('token', token);
+                widgetSave();
                 haptic();
                 await showTab('overview');
                 setupPush();
@@ -321,6 +322,7 @@
         token = null; me = null; lastUnread = null;
         desktop?.setUnread(0);
         await store.del('token');
+        try { await P.WidgetBridge?.clear(); } catch {}
         loginScreen();
         if (expired) toast('Bitte melde dich neu an.', true);
     }
@@ -1368,7 +1370,7 @@
             <p class="muted small center">Your Hoster App ${VERSION}</p>`;
         const screens = { notes: notificationsScreen, profile: profileScreen, address: addressScreen, security: securityScreen, tokens: tokensScreen, help: helpScreen, news: changelogScreen, ideas: ideasScreen, wallet: walletScreen, team: teamScreen };
         $$('[data-go]', body).forEach((b) => b.addEventListener('click', () => push(screens[b.dataset.go])));
-        $('[data-push]', body).addEventListener('click', async () => { await setupPush(true); refresh(); });
+        $('[data-push]', body).addEventListener('click', () => (desktop ? setupPush(true).then(refresh) : push(pushScreen)));
         $('[data-alerts]', body).addEventListener('click', async () => {
             try { const r = await api('/alerts', { method: 'PUT', body: { server_alerts: !d.server_alerts } }); toast(r.message); haptic(); refresh(); } catch (e) { toast(e.message, true); }
         });
@@ -1722,6 +1724,63 @@
     }
 
 
+    /** Push settings: switch on, see what works, send a test */
+    async function pushScreen(el) {
+        el.innerHTML = backBtn('Konto') + page(`<h1 class="title" style="margin-top:6px">Push-Mitteilungen</h1><p class="subtitle">Bei Server-Absturz, neuen Ticket-Antworten, Zahlungen und mehr.</p><div data-body></div>`);
+        const body = $('[data-body]', el);
+        loading(body, 2);
+        await setupPush(false);
+        let st = { android: false, ios: false, web: false, devices: 0 };
+        try { st = await api('/push/status'); } catch {}
+        const serverReady = platform === 'android' ? st.android : platform === 'ios' ? st.ios : false;
+        const appReady = native && (platform !== 'android' || window.YH_FCM);
+        const line = (ok, title, sub) => `<ion-item class="row"><span class="ri" style="color:${ok ? 'var(--ok)' : 'var(--muted)'}">${icon(ok ? 'check' : 'x')}</span><span class="rb"><span class="rt">${title}</span>${sub ? `<span class="rs">${sub}</span>` : ''}</span></ion-item>`;
+        const iosHint = platform === 'ios' && !serverReady
+            ? `<div class="card note">Auf dem iPhone funktionieren Push-Mitteilungen am einfachsten über die Web-App: yourhoster.at in Safari öffnen → Teilen → „Zum Home-Bildschirm“, dort anmelden und unter Konto → Push-Mitteilungen einschalten.</div>` : '';
+        body.innerHTML = `
+            <ion-list lines="full" class="card tight">
+                <ion-item class="row"><span class="ri">${icon('bell')}</span><span class="rb"><span class="rt">Push-Mitteilungen</span><span class="rs">${esc(pushState())}</span></span>
+                    <ion-toggle slot="end" data-toggle ${pushStatus === 'on' ? 'checked' : ''} ${appReady ? '' : 'disabled'} aria-label="Push-Mitteilungen"></ion-toggle></ion-item>
+            </ion-list>
+            <ion-list lines="full" class="card tight">
+                ${line(appReady, 'Diese App kann Push empfangen', appReady ? '' : (platform === 'android' ? 'Diese App-Version wurde ohne Firebase gebaut.' : 'Nur in der installierten App.'))}
+                ${line(pushStatus !== 'denied' && pushStatus !== 'unavailable', 'Mitteilungen erlaubt', pushStatus === 'denied' ? 'In den Handy-Einstellungen blockiert' : '')}
+                ${line(serverReady, 'Panel ist eingerichtet', serverReady ? '' : 'Muss vom Your-Hoster-Team noch aktiviert werden')}
+                ${line(st.devices > 0, 'Geräte mit Push', st.devices === 1 ? '1 Gerät' : `${st.devices || 0} Geräte`)}
+            </ion-list>
+            ${iosHint}
+            <ion-button expand="block" class="btn" data-test>${icon('send')}&nbsp;Test-Mitteilung senden</ion-button>
+            <p class="muted small center">Die Test-Mitteilung geht an alle deine Geräte mit Push.</p>`;
+        $('[data-toggle]', body)?.addEventListener('ionChange', async (e) => {
+            if (e.detail.checked) { await setupPush(true); }
+            else { toast('Ausschalten kannst du Mitteilungen in den Handy-Einstellungen → Apps → Your Hoster.'); }
+            setTimeout(refresh, 1200);
+        });
+        $('[data-test]', body).addEventListener('click', async (e) => {
+            const b = e.currentTarget; b.disabled = true;
+            try {
+                const r = await api('/push/test', { method: 'POST', body: {} });
+                haptic();
+                if (r.sent > 0) toast(r.message || 'Gesendet. Kommt in ein paar Sekunden.');
+                else { await localNote('Test von Your Hoster', 'So sieht eine Mitteilung aus. Für echte Push-Mitteilungen fehlt noch etwas (siehe oben).'); toast(r.message || 'Kein Gerät mit Push gefunden.', true); }
+            } catch (err) { toast(err.message, true); }
+            finally { b.disabled = false; }
+        });
+    }
+
+    /** Shows a notification on this phone right away (foreground pushes, test without push) */
+    async function localNote(title, body, url) {
+        const LN = P.LocalNotifications;
+        if (!native || !LN) { toast(title + (body ? ' · ' + body : '')); return false; }
+        try {
+            let perm = (await LN.checkPermissions()).display;
+            if (perm !== 'granted') perm = (await LN.requestPermissions()).display;
+            if (perm !== 'granted') { toast(title); return false; }
+            await LN.schedule({ notifications: [{ id: Math.floor(Date.now() % 2147483000), title, body: body || '', channelId: 'panel', extra: url ? { url } : undefined, smallIcon: 'ic_notification' }] });
+            return true;
+        } catch { toast(title); return false; }
+    }
+
     async function notificationsScreen(el) {
         el.innerHTML = backBtn() + page(`<h1 class="title" style="margin-top:6px">Mitteilungen</h1><p class="subtitle">&nbsp;</p><div data-body></div>`);
         const body = $('[data-body]', el);
@@ -1785,9 +1844,13 @@
                 });
                 await PN.addListener('registrationError', () => { pushStatus = 'unavailable'; });
                 await PN.addListener('pushNotificationActionPerformed', (a) => openLink(a?.notification?.data?.url));
-                await PN.addListener('pushNotificationReceived', (n) => toast(n.title || 'Neue Mitteilung'));
+                await PN.addListener('pushNotificationReceived', (n) => { localNote(n.title || 'Neue Mitteilung', n.body || '', n.data?.url); widgetRefresh(); });
+                try { await P.LocalNotifications?.addListener('localNotificationActionPerformed', (a) => openLink(a?.notification?.extra?.url)); } catch {}
             }
-            if (platform === 'android') { try { await PN.createChannel({ id: 'panel', name: 'Panel', importance: 4, visibility: 1 }); } catch {} }
+            if (platform === 'android') {
+                try { await PN.createChannel({ id: 'panel', name: 'Panel', description: 'Server, Tickets und Zahlungen', importance: 4, visibility: 1 }); } catch {}
+                try { await P.LocalNotifications?.createChannel({ id: 'panel', name: 'Panel', description: 'Server, Tickets und Zahlungen', importance: 4, visibility: 1 }); } catch {}
+            }
             await PN.register();
         } catch { pushStatus = 'unavailable'; }
     }
@@ -1830,7 +1893,9 @@
                 if (tab !== 'overview' && token) return showTab('overview');
                 P.App.minimizeApp ? P.App.minimizeApp() : P.App.exitApp();
             });
-            P.App?.addListener('resume', () => { if (token) refresh(); });
+            P.App?.addListener('resume', () => { if (token) { refresh(); widgetRefresh(); } });
+            // links from the home screen widget: yourhoster://open/servers/<id>
+            P.App?.addListener('appUrlOpen', (e) => { if (token) openWidgetUrl(e?.url); });
         } catch {}
         window.addEventListener('offline', () => toast('Keine Internetverbindung', true));
         token = await store.get('token');
@@ -1839,6 +1904,25 @@
         await showTab('overview');
         setupPush();
         desktopPoll();
+        widgetSave();
+        try { const l = await P.App?.getLaunchUrl?.(); if (l?.url) openWidgetUrl(l.url); } catch {}
+    }
+
+    /* ---------- home screen widget (Android & iPhone) ---------- */
+    function widgetSave() {
+        if (!native || !token) return;
+        try { P.WidgetBridge?.save({ token, api: API }); } catch {}
+    }
+    function widgetRefresh() {
+        if (!native || !token) return;
+        try { P.WidgetBridge?.refresh(); } catch {}
+    }
+    function openWidgetUrl(url) {
+        const m = String(url || '').match(/^yourhoster:\/\/open(\/[^?#]*)?/);
+        if (!m) return;
+        const path = m[1] || '/';
+        if (path === '/' || path === '/dashboard') return showTab('overview');
+        openLink(WEB + path);
     }
 
     start();

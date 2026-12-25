@@ -17,7 +17,8 @@ Die App spricht dabei **unverändert** mit dem bestehenden Panel-API unter `http
 - **Öffentliche Serverseite** — Slug, Beschreibung, Tags, Status-Widget, Vote-Zähler
 - **Support** — Tickets erstellen, antworten, bewerten
 - **Finanzen** — Abos verwalten, Paket wechseln, kündigen/einfrieren, Rechnungen, Guthaben (PayPal, Gutscheine, Freunde einladen)
-- **Konto** — Profil, Rechnungsadresse, Zwei-Faktor/Passkeys, API-Tokens, Geräte, Push-Mitteilungen
+- **Konto** — Profil, Rechnungsadresse, Zwei-Faktor/Passkeys, API-Tokens, Geräte, Push-Mitteilungen mit Test-Knopf
+- **Widgets** — „Server-Status“ für den Home-Bildschirm (Android, iPhone), siehe [docs/push-und-widgets.md](docs/push-und-widgets.md)
 - **Team-Modus** (Staff) — Ticket-Queue mit KI-Antwortvorschlag, Server-Suche mit Power-Steuerung, Node-Monitoring
 - **Hilfe-Center, Changelog, Ideen-Board**
 

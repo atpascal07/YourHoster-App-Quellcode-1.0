@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#F20B1020</color>
+    <color name="widget_row">#1AFFFFFF</color>
+    <color name="widget_line">#1FFFFFFF</color>
+    <color name="widget_text">#F2F5FF</color>
+    <color name="widget_muted">#9AA4BC</color>
+    <color name="widget_accent">#4F7BFF</color>
+
+    <string name="widget_name">Server-Status</string>
+    <string name="widget_description">Deine Server, ungelesene Mitteilungen und die nächste Zahlung</string>
+    <string name="widget_loading">Wird geladen …</string>
+    <string name="widget_refresh">Aktualisieren</string>
+    <string name="widget_signed_out">Öffne die App und melde dich an, dann siehst du hier deine Server.</string>
+    <string name="widget_offline">Gerade keine Verbindung. Tipp auf ↻ zum Neuladen.</string>
+    <string name="widget_no_servers">Noch kein Server. Tipp hier, um einen zu bestellen.</string>
+    <string name="widget_online">%1$d von %2$d online</string>
+    <string name="widget_players">%1$d Spieler</string>
+    <string name="widget_players_max">%1$d / %2$d Spieler</string>
+    <string name="widget_next_payment">Nächste Zahlung %1$s · %2$s · %3$s</string>
+    <string name="widget_updated">Aktualisiert %1$s</string>
+    <string name="widget_state_running">Online</string>
+    <string name="widget_state_cloud">Bereit</string>
+    <string name="widget_state_starting">Startet …</string>
+    <string name="widget_state_stopping">Stoppt …</string>
+    <string name="widget_state_installing">Installiert …</string>
+    <string name="widget_state_offline">Offline</string>
+    <string name="widget_state_suspended">Pausiert</string>
+</resources>
