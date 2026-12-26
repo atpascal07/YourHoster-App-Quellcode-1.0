@@ -28,7 +28,7 @@ struct ModsView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Danach den Server neu starten.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
 
                     if modpacks {
@@ -109,20 +109,20 @@ struct ModsView: View {
     private func resultRow(_ m: [String: Any]) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(m["title"] ?? "")")
-                    .font(.system(size: 16))
+                Text("\(jsonStr(m["title"]))")
+                    .scaledFont(16)
                     .foregroundStyle(Brand.text)
-                Text("\(m["description"] ?? "")")
-                    .font(.system(size: 12))
+                Text("\(jsonStr(m["description"]))")
+                    .scaledFont(12)
                     .foregroundStyle(Brand.muted)
                     .lineLimit(2)
             }
             Spacer()
             Button {
-                Task { await install("\(m["id"] ?? "")") }
+                Task { await install("\(jsonStr(m["id"]))") }
             } label: {
                 Text("Installieren")
-                    .font(.system(size: 13, weight: .medium))
+                    .scaledFont(13, weight: .medium)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
             }
@@ -144,12 +144,12 @@ struct ModsView: View {
 
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(m["name"] ?? "")")
-                    .font(.system(size: 16))
+                Text("\(jsonStr(m["name"]))")
+                    .scaledFont(16)
                     .foregroundStyle(Brand.text)
                 if !sub.isEmpty {
                     Text(sub)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
             }
@@ -159,7 +159,7 @@ struct ModsView: View {
                     Task { await remove(m) }
                 } label: {
                     Text("Entfernen")
-                        .font(.system(size: 13, weight: .medium))
+                        .scaledFont(13, weight: .medium)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
                 }
@@ -273,7 +273,7 @@ struct PageView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Live-Status, Adresse und Vote-Button für deine Spieler.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
 
                     let sub = d["subdomain"] as? [String: Any]
@@ -281,7 +281,7 @@ struct PageView: View {
                         CardBox {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("Einfache Adresse")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 HStack(spacing: 4) {
                                     TextField("meinserver", text: $subdomain)
@@ -289,8 +289,8 @@ struct PageView: View {
                                         .autocorrectionDisabled()
                                         .textInputAutocapitalization(.never)
                                         .frame(maxWidth: 220)
-                                    Text(".\(sub["domain"] ?? "")")
-                                        .font(.system(size: 15))
+                                    Text(".\(jsonStr(sub["domain"]))")
+                                        .scaledFont(15)
                                         .foregroundStyle(Brand.muted)
                                     Spacer()
                                     Button {
@@ -304,7 +304,7 @@ struct PageView: View {
                                 Text((sub["minecraft"] as? Bool) == true
                                      ? "Spieler joinen ohne Port. Leer = Adresse entfernen."
                                      : "Bei diesem Spiel hängen Spieler noch den Port an.")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                             }
                         }
@@ -312,17 +312,17 @@ struct PageView: View {
 
                     let isPublic = d["public"] as? Bool ?? false
                     if isPublic {
-                        let rawUrl = "\(d["url"] ?? "")"
+                        let rawUrl = "\(jsonStr(d["url"]))"
                         let cleanUrl = rawUrl.replacingOccurrences(
                             of: "https?://", with: "",
                             options: .regularExpression)
                         CardBox {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text("Deine Seite")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 Text(cleanUrl)
-                                    .font(.system(size: 17, weight: .bold))
+                                    .scaledFont(17, weight: .bold)
                                 HStack(spacing: 24) {
                                     stat("\(d["views"] ?? 0)", "Besuche")
                                     stat("\(d["votes"] ?? 0)",
@@ -352,7 +352,7 @@ struct PageView: View {
                                     }
                                     .buttonStyle(.bordered)
                                     Button {
-                                        copy("\(d["widget"] ?? "")")
+                                        copy("\(jsonStr(d["widget"]))")
                                     } label: {
                                         Label("Widget-Link",
                                               systemImage: "doc.on.doc")
@@ -374,9 +374,9 @@ struct PageView: View {
                                 Toggle(isOn: $listed) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text("In der Serverliste zeigen")
-                                            .font(.system(size: 16))
+                                            .scaledFont(16)
                                         Text("Spieler finden dich dort und können voten")
-                                            .font(.system(size: 12))
+                                            .scaledFont(12)
                                             .foregroundStyle(Brand.muted)
                                     }
                                 }
@@ -388,7 +388,7 @@ struct PageView: View {
                                          text: $tagline, limit: 120)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Über den Server")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 TextEditor(text: $description)
                                     .frame(minHeight: 100)
@@ -404,7 +404,7 @@ struct PageView: View {
                             }
 
                             Text("Tags (bis zu 6)")
-                                .font(.system(size: 14, weight: .medium))
+                                .scaledFont(14, weight: .medium)
                             let allTags = (d["all_tags"] as? [String]) ?? []
                             if !allTags.isEmpty {
                                 LazyVGrid(
@@ -420,7 +420,7 @@ struct PageView: View {
                                             }
                                         } label: {
                                             Text(t)
-                                                .font(.system(size: 13))
+                                                .scaledFont(13)
                                                 .padding(.horizontal, 12)
                                                 .padding(.vertical, 7)
                                                 .background(
@@ -478,9 +478,9 @@ struct PageView: View {
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(value)
-                .font(.system(size: 22, weight: .heavy))
+                .scaledFont(22, weight: .heavy)
             Text(label)
-                .font(.system(size: 12))
+                .scaledFont(12)
                 .foregroundStyle(Brand.muted)
         }
     }
@@ -489,7 +489,7 @@ struct PageView: View {
                               hint: String = "", limit: Int = 0) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.system(size: 12))
+                .scaledFont(12)
                 .foregroundStyle(Brand.muted)
             TextField(hint.isEmpty ? label : hint, text: text)
                 .textFieldStyle(.roundedBorder)
@@ -503,7 +503,7 @@ struct PageView: View {
     }
 
     private func base() -> String {
-        "\(d["base"] ?? "")".replacingOccurrences(of: "https?://", with: "",
+        "\(jsonStr(d["base"]))".replacingOccurrences(of: "https?://", with: "",
                                                   options: .regularExpression)
     }
 
@@ -520,12 +520,12 @@ struct PageView: View {
             d = r.data as? [String: Any] ?? [:]
             let p = d["page"] as? [String: Any] ?? [:]
             let sub = d["subdomain"] as? [String: Any]
-            subdomain = "\(sub?["value"] ?? "")"
-            slug = "\(p["slug"] ?? "")"
-            tagline = "\(p["tagline"] ?? "")"
-            description = "\(p["description"] ?? "")"
-            discord = "\(p["discord_url"] ?? "")"
-            website = "\(p["website_url"] ?? "")"
+            subdomain = "\(jsonStr(sub?["value"]))"
+            slug = "\(jsonStr(p["slug"]))"
+            tagline = "\(jsonStr(p["tagline"]))"
+            description = "\(jsonStr(p["description"]))"
+            discord = "\(jsonStr(p["discord_url"]))"
+            website = "\(jsonStr(p["website_url"]))"
             color = "\(p["color"] ?? "#3d6bff")"
             enabled = p["enabled"] as? Bool ?? false
             listed = p["listed"] as? Bool ?? false

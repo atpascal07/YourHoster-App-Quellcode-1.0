@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Capacitor
 import WidgetKit
 
@@ -12,6 +13,7 @@ public class WidgetBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "refresh", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "info", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
     ]
 
     static let group = "group.at.yourhoster.app"
@@ -39,6 +41,16 @@ public class WidgetBridgePlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func info(_ call: CAPPluginCall) {
         call.resolve(["group": shared != nil])
+    }
+
+    /// Opens this app's page in the Settings app (notifications section on iOS 16+).
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            var target = UIApplication.openSettingsURLString
+            if #available(iOS 16.0, *) { target = UIApplication.openNotificationSettingsURLString }
+            guard let url = URL(string: target) else { return call.reject("settings unavailable") }
+            UIApplication.shared.open(url) { ok in ok ? call.resolve() : call.reject("settings unavailable") }
+        }
     }
 
     private func reload() {

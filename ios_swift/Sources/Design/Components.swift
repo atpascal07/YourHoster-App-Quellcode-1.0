@@ -99,7 +99,7 @@ struct SectionTitle<Trailing: View>: View {
     var body: some View {
         HStack {
             Text(title)
-                .font(.system(size: 16, weight: .bold))
+                .scaledFont(16, weight: .bold)
                 .foregroundStyle(Brand.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
             trailing
@@ -201,7 +201,7 @@ struct StatePill: View {
                 .fill(color)
                 .frame(width: 8, height: 8)
             Text(label)
-                .font(.system(size: 13, weight: .semibold))
+                .scaledFont(13, weight: .semibold)
                 .foregroundStyle(color)
         }
     }
@@ -434,4 +434,51 @@ func serverMeta(_ s: [String: Any]) -> String {
     if let plan = s["plan"] as? String, !plan.isEmpty { parts.append(plan) }
     if let owner = s["owner_name"] as? String, !owner.isEmpty { parts.append("von \(owner)") }
     return parts.joined(separator: " · ")
+}
+
+// ── Schrift, die mit der Systemschriftgröße wächst ─────────────────────────
+// `.font(.system(size:))` bleibt immer gleich groß. `scaledFont` nimmt dieselbe
+// Grundgröße und skaliert sie wie die Textstile von iOS (Einstellungen →
+// Anzeige & Helligkeit → Textgröße, inkl. größere Textgrößen).
+struct ScaledFont: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let size: CGFloat
+    var weight: Font.Weight = .regular
+    var design: Font.Design = .default
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: scaled, weight: weight, design: design))
+    }
+
+    /// Grundgröße × Faktor der eingestellten Textgröße (liest die Umgebung, damit
+    /// eine Änderung der Textgröße sofort neu zeichnet)
+    private var scaled: CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: Self.category(typeSize))
+        return UIFontMetrics(forTextStyle: .body).scaledValue(for: size, compatibleWith: traits)
+    }
+
+    private static func category(_ t: DynamicTypeSize) -> UIContentSizeCategory {
+        switch t {
+        case .xSmall: return .extraSmall
+        case .small: return .small
+        case .medium: return .medium
+        case .large: return .large
+        case .xLarge: return .extraLarge
+        case .xxLarge: return .extraExtraLarge
+        case .xxxLarge: return .extraExtraExtraLarge
+        case .accessibility1: return .accessibilityMedium
+        case .accessibility2: return .accessibilityLarge
+        case .accessibility3: return .accessibilityExtraLarge
+        case .accessibility4: return .accessibilityExtraExtraLarge
+        case .accessibility5: return .accessibilityExtraExtraExtraLarge
+        @unknown default: return .large
+        }
+    }
+}
+
+extension View {
+    func scaledFont(_ size: CGFloat, weight: Font.Weight = .regular,
+                    design: Font.Design = .default) -> some View {
+        modifier(ScaledFont(size: size, weight: weight, design: design))
+    }
 }

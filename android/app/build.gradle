@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "at.yourhoster.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 12
-        versionName "1.1"
+        versionCode 20
+        versionName "2.0"
         buildConfigField "boolean", "YH_FCM", (file('google-services.json').exists() ? "true" : "false")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

@@ -7,6 +7,8 @@ struct YourHosterApp: App {
     var body: some Scene {
         WindowGroup {
             RootContainer(session: session)
+                // große Schrift bis ca. 200 %, darüber würde das Layout zerfallen
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .task {
                     await session.restore()
                 }

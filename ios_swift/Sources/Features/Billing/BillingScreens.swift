@@ -38,19 +38,19 @@ struct BillingView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Finanzen")
-                        .font(.system(size: 32, weight: .heavy))
+                        .scaledFont(32, weight: .heavy)
                     Text("Abos, Guthaben und Rechnungen")
-                        .font(.system(size: 16))
+                        .scaledFont(16)
                         .foregroundStyle(Brand.muted)
 
                     if let w = wallet {
                         CardBox {
                             VStack(alignment: .leading, spacing: 12) {
                                 Text("Guthaben")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
-                                Text("\(w["balance"] ?? "")")
-                                    .font(.system(size: 30, weight: .heavy))
+                                Text("\(jsonStr(w["balance"]))")
+                                    .scaledFont(30, weight: .heavy)
                                 HStack(spacing: 8) {
                                     Button {
                                         router.billingPath.append(.wallet)
@@ -124,7 +124,7 @@ struct BillingView: View {
     }
 
     private func subCard(_ s: [String: Any]) -> some View {
-        let status = "\(s["status"] ?? "")"
+        let status = "\(jsonStr(s["status"]))"
         let manageable = ["active", "suspended", "frozen", "cancelled"]
             .contains(status)
         let cancelled = status == "cancelled"
@@ -133,18 +133,18 @@ struct BillingView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(s["server"] ?? "")")
-                        .font(.system(size: 16, weight: .bold))
-                    let plan = "\(s["plan"] ?? "")"
+                    Text("\(jsonStr(s["server"]))")
+                        .scaledFont(16, weight: .bold)
+                    let plan = "\(jsonStr(s["plan"]))"
                     if !plan.isEmpty {
                         Text(plan)
-                            .font(.system(size: 13))
+                            .scaledFont(13)
                             .foregroundStyle(Brand.muted)
                     }
                 }
                 Spacer()
-                Text("\(s["status_label"] ?? "")")
-                    .font(.system(size: 11, weight: .bold))
+                Text("\(jsonStr(s["status_label"]))")
+                    .scaledFont(11, weight: .bold)
                     .foregroundStyle(billingStatusColor(status))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -154,11 +154,11 @@ struct BillingView: View {
             HStack(spacing: 0) {
                 statColumn(cancelled ? "Läuft bis" : "Bezahlt bis",
                            "\(s["paid_until"] ?? "–")")
-                statColumn("Monatlich", "\(s["monthly"] ?? "")")
+                statColumn("Monatlich", "\(jsonStr(s["monthly"]))")
             }
             if manageable {
                 Button {
-                    router.billingPath.append(.manage("\(s["id"] ?? "")"))
+                    router.billingPath.append(.manage("\(jsonStr(s["id"]))"))
                 } label: {
                     Label(test ? "Server behalten" : "Verwalten",
                           systemImage: "gearshape")
@@ -179,8 +179,8 @@ struct BillingView: View {
                 .buttonStyle(.bordered)
             }
             if status == "frozen" {
-                Text("Eingefroren · \(s["frozen_left"] ?? "") Restlaufzeit gespeichert")
-                    .font(.system(size: 12))
+                Text("Eingefroren · \(jsonStr(s["frozen_left"])) Restlaufzeit gespeichert")
+                    .scaledFont(12)
                     .foregroundStyle(Brand.muted)
                 Button {
                     Task { await unfreeze(s) }
@@ -200,10 +200,10 @@ struct BillingView: View {
     private func statColumn(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(label)
-                .font(.system(size: 11))
+                .scaledFont(11)
                 .foregroundStyle(Brand.muted)
             Text(value)
-                .font(.system(size: 18, weight: .bold))
+                .scaledFont(18, weight: .bold)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -218,16 +218,16 @@ struct BillingView: View {
                     .foregroundStyle(Brand.text)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(inv["number"] ?? "")")
-                        .font(.system(size: 16))
+                    Text("\(jsonStr(inv["number"]))")
+                        .scaledFont(16)
                         .foregroundStyle(Brand.text)
-                    Text("\(inv["date"] ?? "")")
-                        .font(.system(size: 12))
+                    Text("\(jsonStr(inv["date"]))")
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer()
-                Text(free ? "Kostenlos" : "\(inv["amount"] ?? "")")
-                    .font(.system(size: 15, weight: .bold))
+                Text(free ? "Kostenlos" : "\(jsonStr(inv["amount"]))")
+                    .scaledFont(15, weight: .bold)
                     .foregroundStyle(Brand.text)
             }
             .padding(.horizontal, 16)
@@ -322,16 +322,16 @@ struct WalletView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Abos mit Guthaben zahlen, Gutscheine, Freunde einladen.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
 
                     CardBox {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("Dein Guthaben")
-                                .font(.system(size: 12))
+                                .scaledFont(12)
                                 .foregroundStyle(Brand.muted)
-                            Text("\(d["balance"] ?? "")")
-                                .font(.system(size: 34, weight: .heavy))
+                            Text("\(jsonStr(d["balance"]))")
+                                .scaledFont(34, weight: .heavy)
                             if canPay {
                                 let amounts = (d["amounts"] as? [String])
                                     ?? (d["amounts"] as? [Int])?.map(String.init)
@@ -347,7 +347,7 @@ struct WalletView: View {
                                     Task { await otherAmount() }
                                 } label: {
                                     Text("Anderer Betrag")
-                                        .font(.system(size: 13, weight: .medium))
+                                        .scaledFont(13, weight: .medium)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 7)
                                 }
@@ -356,7 +356,7 @@ struct WalletView: View {
                                 .foregroundStyle(Brand.text)
                             } else {
                                 Text("Aufladen ist gerade nicht möglich.")
-                                    .font(.system(size: 13))
+                                    .scaledFont(13)
                                     .foregroundStyle(Brand.muted)
                             }
                         }
@@ -382,13 +382,13 @@ struct WalletView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             let ref = d["ref"] as? [String: Any] ?? [:]
                             Text(refInfoLine(ref))
-                                .font(.system(size: 13))
+                                .scaledFont(13)
                                 .foregroundStyle(Brand.muted)
-                            Text("\(ref["link"] ?? "")")
-                                .font(.system(size: 12).monospaced())
+                            Text("\(jsonStr(ref["link"]))")
+                                .scaledFont(12, design: .monospaced)
                             HStack(spacing: 8) {
                                 Button {
-                                    copy("\(ref["link"] ?? "")")
+                                    copy("\(jsonStr(ref["link"]))")
                                 } label: {
                                     Label("Teilen", systemImage: "paperplane")
                                         .font(.subheadline.weight(.semibold))
@@ -397,7 +397,7 @@ struct WalletView: View {
                                 .buttonStyle(.borderedProminent)
                                 .tint(Brand.accent)
                                 Button {
-                                    copy("\(ref["link"] ?? "")")
+                                    copy("\(jsonStr(ref["link"]))")
                                 } label: {
                                     Label("Kopieren", systemImage: "doc.on.doc")
                                         .font(.subheadline.weight(.semibold))
@@ -409,7 +409,7 @@ struct WalletView: View {
                                 WalletStat("Registriert",
                                           "\(ref["count"] ?? 0)")
                                 WalletStat("Verdient",
-                                          "\(ref["earned"] ?? "")")
+                                          "\(jsonStr(ref["earned"]))")
                             }
                         }
                     }
@@ -456,7 +456,7 @@ struct WalletView: View {
 
     private func refInfoLine(_ ref: [String: Any]) -> String {
         if ref["has_bonus"] as? Bool == true {
-            return "Dein Freund bekommt \(ref["welcome"] ?? ""), du \(ref["bonus"] ?? ""), sobald er einen Server bezahlt."
+            return "Dein Freund bekommt \(jsonStr(ref["welcome"])), du \(jsonStr(ref["bonus"])), sobald er einen Server bezahlt."
         }
         return "Teile deinen Link."
     }
@@ -470,10 +470,10 @@ struct WalletView: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(16, weight: .semibold)
                         .foregroundStyle(Brand.text)
                     Text(sub)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer()
@@ -490,21 +490,21 @@ struct WalletView: View {
 
     private func cardRow(_ c: [String: Any]) -> some View {
         let open = c["open"] as? Bool ?? false
-        let sub = open ? "\(c["amount"] ?? "") · gültig bis \(c["until"] ?? "")"
-                       : "\(c["amount"] ?? "") · eingelöst"
+        let sub = open ? "\(jsonStr(c["amount"])) · gültig bis \(jsonStr(c["until"]))"
+                       : "\(jsonStr(c["amount"])) · eingelöst"
         return Button {
-            copy("\(c["code"] ?? "")")
+            copy("\(jsonStr(c["code"]))")
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: "star")
                     .foregroundStyle(Brand.text)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(c["code"] ?? "")")
-                        .font(.system(size: 15).monospaced())
+                    Text("\(jsonStr(c["code"]))")
+                        .scaledFont(15, design: .monospaced)
                         .foregroundStyle(Brand.text)
                     Text(sub)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer()
@@ -525,24 +525,24 @@ struct WalletView: View {
 
     private func historyRow(_ t: [String: Any]) -> some View {
         let plus = t["plus"] as? Bool ?? false
-        let note = "\(t["note"] ?? "")"
+        let note = "\(jsonStr(t["note"]))"
         return HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(t["label"] ?? "")")
-                    .font(.system(size: 16))
+                Text("\(jsonStr(t["label"]))")
+                    .scaledFont(16)
                     .foregroundStyle(Brand.text)
                 if !note.isEmpty {
                     Text(note)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
-                Text("\(t["date"] ?? "")")
-                    .font(.system(size: 12))
+                Text("\(jsonStr(t["date"]))")
+                    .scaledFont(12)
                     .foregroundStyle(Brand.muted)
             }
             Spacer()
-            Text("\(t["amount"] ?? "")")
-                .font(.system(size: 15, weight: .bold))
+            Text("\(jsonStr(t["amount"]))")
+                .scaledFont(15, weight: .bold)
                 .foregroundStyle(plus ? Brand.success : Brand.text)
         }
         .padding(.horizontal, 16)
@@ -630,7 +630,7 @@ struct WalletView: View {
     private func otherAmount() async {
         guard await formSheet(
             title: "Guthaben aufladen",
-            text: "Mindestens \(d["min"] ?? "") €.",
+            text: "Mindestens \(jsonStr(d["min"])) €.",
             fields: [
                 SheetField(name: "amount", label: "Betrag in €",
                            kind: .number, value: "10")
@@ -706,10 +706,10 @@ private struct WalletStat: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(label)
-                .font(.system(size: 11))
+                .scaledFont(11)
                 .foregroundStyle(Brand.muted)
             Text(value)
-                .font(.system(size: 18, weight: .bold))
+                .scaledFont(18, weight: .bold)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -731,7 +731,7 @@ private struct FlowChips: View {
                             }
                         } label: {
                             Text(item)
-                                .font(.system(size: 13, weight: .medium))
+                                .scaledFont(13, weight: .medium)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 7)
                                 .background(Brand.cardAlt, in: Capsule())
@@ -777,11 +777,11 @@ struct ManageView: View {
                 } else if loading && d.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
-                    let payment = "\(d["payment"] ?? "")"
+                    let payment = "\(jsonStr(d["payment"]))"
                     let cancelled = d["cancelled"] as? Bool ?? false
 
-                    Text("\(d["plan"] ?? "") · \(payLabel[payment] ?? payment)")
-                        .font(.system(size: 14))
+                    Text("\(jsonStr(d["plan"])) · \(payLabel[payment] ?? payment)")
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
 
                     CardBox {
@@ -790,7 +790,7 @@ struct ManageView: View {
                                  "\(d["paid_until"] ?? "–")")
                             stat(d["yearly"] as? Bool == true
                                  ? "Pro Jahr" : "Pro Monat",
-                                 "\(d["price"] ?? "")")
+                                 "\(jsonStr(d["price"]))")
                         }
                     }
 
@@ -809,9 +809,9 @@ struct ManageView: View {
                                 )) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text("Automatisch verlängern")
-                                            .font(.system(size: 16))
+                                            .scaledFont(16)
                                         Text("Einen Tag vor Ablauf aus dem Guthaben")
-                                            .font(.system(size: 12))
+                                            .scaledFont(12)
                                             .foregroundStyle(Brand.muted)
                                     }
                                 }
@@ -823,9 +823,8 @@ struct ManageView: View {
                                         Task { await call("pay-now",
                                                           method: "POST") }
                                     } label: {
-                                        Text("Jetzt \(d["price"] ?? "") zahlen")
-                                            .font(.system(size: 16,
-                                                          weight: .semibold))
+                                        Text("Jetzt \(jsonStr(d["price"])) zahlen")
+                                            .scaledFont(16, weight: .semibold)
                                             .frame(maxWidth: .infinity,
                                                    alignment: .leading)
                                             .padding(.horizontal, 16)
@@ -842,7 +841,7 @@ struct ManageView: View {
                         CardBox {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text("PayPal bucht nichts mehr ab. Deine bezahlte Zeit bleibt, danach verlängert sich das Abo aus deinem Guthaben.")
-                                    .font(.system(size: 13))
+                                    .scaledFont(13)
                                     .foregroundStyle(Brand.muted)
                                 Button {
                                     Task { await toCredit() }
@@ -881,8 +880,7 @@ struct ManageView: View {
                                         .foregroundStyle(Brand.text)
                                         .frame(width: 24)
                                     Text("Paket wechseln")
-                                        .font(.system(size: 16,
-                                                      weight: .semibold))
+                                        .scaledFont(16, weight: .semibold)
                                         .foregroundStyle(Brand.text)
                                     Spacer()
                                     Image(systemName: "chevron.right")
@@ -912,9 +910,9 @@ struct ManageView: View {
                                             VStack(alignment: .leading,
                                                    spacing: 2) {
                                                 Text("Pause gefällig?")
-                                                    .font(.system(size: 16))
+                                                    .scaledFont(16)
                                                 Text("Einfrieren: nichts wird abgebucht, Dateien bleiben")
-                                                    .font(.system(size: 12))
+                                                    .scaledFont(12)
                                                     .foregroundStyle(Brand.muted)
                                             }
                                             Spacer()
@@ -928,7 +926,7 @@ struct ManageView: View {
                                     }
                                     .buttonStyle(.plain)
                                 }
-                                let offer = "\(d["offer"] ?? "")"
+                                let offer = "\(jsonStr(d["offer"]))"
                                 if !offer.isEmpty {
                                     Button {
                                         Task { await call("offer",
@@ -941,10 +939,9 @@ struct ManageView: View {
                                             VStack(alignment: .leading,
                                                    spacing: 2) {
                                                 Text("\(offer) Guthaben als Dankeschön")
-                                                    .font(.system(size: 16,
-                                                                  weight: .semibold))
+                                                    .scaledFont(16, weight: .semibold)
                                                 Text("Bleib bei uns und wir schreiben es dir sofort gut")
-                                                    .font(.system(size: 12))
+                                                    .scaledFont(12)
                                                     .foregroundStyle(Brand.muted)
                                             }
                                             Spacer()
@@ -966,8 +963,7 @@ struct ManageView: View {
                                             .foregroundStyle(Brand.error)
                                             .frame(width: 24)
                                         Text("Abo kündigen")
-                                            .font(.system(size: 16,
-                                                          weight: .semibold))
+                                            .scaledFont(16, weight: .semibold)
                                             .foregroundStyle(Brand.error)
                                         Spacer()
                                     }
@@ -994,17 +990,17 @@ struct ManageView: View {
     private func stat(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(label)
-                .font(.system(size: 11))
+                .scaledFont(11)
                 .foregroundStyle(Brand.muted)
             Text(value)
-                .font(.system(size: 18, weight: .bold))
+                .scaledFont(18, weight: .bold)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func addonRow(_ a: [String: Any]) -> some View {
         let qty = (a["qty"] as? NSNumber)?.intValue ?? 0
-        var sub = "\(a["price"] ?? "") / Monat"
+        var sub = "\(jsonStr(a["price"])) / Monat"
         if qty > 0 { sub += " · gebucht: \(qty)×" }
         return Button {
             Task { await editAddon(a) }
@@ -1014,11 +1010,11 @@ struct ManageView: View {
                     .foregroundStyle(Brand.text)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(a["label"] ?? "")")
-                        .font(.system(size: 16))
+                    Text("\(jsonStr(a["label"]))")
+                        .scaledFont(16)
                         .foregroundStyle(Brand.text)
                     Text(sub)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer()
@@ -1075,7 +1071,7 @@ struct ManageView: View {
         }
         guard await formSheet(
             title: "Auf Guthaben umstellen?",
-            text: "PayPal bucht dieses Abo nicht mehr ab. Sorg dafür, dass du bis \(d["paid_until"] ?? "") genug Guthaben hast.",
+            text: "PayPal bucht dieses Abo nicht mehr ab. Sorg dafür, dass du bis \(jsonStr(d["paid_until"])) genug Guthaben hast.",
             fields: [
                 SheetField(name: "months", label: "Zahlen für",
                            kind: .select, value: "1", options: opts)
@@ -1102,7 +1098,7 @@ struct ManageView: View {
         for i in 0...max { opts["\(i)"] = "\(i)×" }
         let current = "\(a["qty"] ?? 0)"
         guard await formSheet(
-            title: "\(a["label"] ?? "")",
+            title: "\(jsonStr(a["label"]))",
             text: "Der Rest des aktuellen Zeitraums wird jetzt vom Guthaben abgezogen.",
             fields: [
                 SheetField(name: "qty", label: "Anzahl", kind: .select,
@@ -1152,7 +1148,7 @@ struct ManageView: View {
         var opts = reasons
         if opts.isEmpty { opts = ["other": "Sonstiges"] }
         guard await formSheet(
-            title: "„\(d["name"] ?? "")“ kündigen?",
+            title: "„\(jsonStr(d["name"]))“ kündigen?",
             text: "Der Server läuft bis \(d["paid_until"] ?? "zum Ende des Zeitraums") weiter und wird danach abgeschaltet.",
             fields: [
                 SheetField(name: "reason_key", label: "Warum kündigst du?",

@@ -8,8 +8,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.5.0"
-    CURRENT_PROJECT_VERSION: "12"
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "20"
     SWIFT_VERSION: "5.9"
     TARGETED_DEVICE_FAMILY: "1,2"
 targets:
@@ -25,6 +25,8 @@ targets:
         CFBundleName: Your Hoster
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
+        # Die App ist durchgehend dunkel gestaltet: im hellen Systemmodus sonst schwarze Schrift auf dunklem Grund
+        UIUserInterfaceStyle: Dark
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

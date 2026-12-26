@@ -1,6 +1,10 @@
 package at.yourhoster.app;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import android.content.SharedPreferences;
 
 import com.getcapacitor.JSObject;
@@ -54,5 +58,19 @@ public class WidgetBridgePlugin extends Plugin {
         r.put("widgets", ServerWidget.count(getContext()));
         r.put("fcm", BuildConfig.YH_FCM);
         call.resolve(r);
+    }
+
+    /** Opens this app's notification settings (or its app info page on old Android versions). */
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        Context c = getContext();
+        Intent i;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName());
+        } else {
+            i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()));
+        }
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { c.startActivity(i); call.resolve(); } catch (Exception e) { call.reject("settings unavailable"); }
     }
 }

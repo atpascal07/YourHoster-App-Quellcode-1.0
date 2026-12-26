@@ -127,9 +127,9 @@ struct AccountView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Konto")
-                        .font(.system(size: 32, weight: .heavy))
-                    Text("\(u["email"] ?? "")")
-                        .font(.system(size: 16))
+                        .scaledFont(32, weight: .heavy)
+                    Text("\(jsonStr(u["email"]))")
+                        .scaledFont(16)
                         .foregroundStyle(Brand.muted)
 
                     CardBox(padding: EdgeInsets()) {
@@ -139,11 +139,11 @@ struct AccountView: View {
                             HStack(spacing: 14) {
                                 avatarView(size: 44)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("\(u["name"] ?? "")")
-                                        .font(.system(size: 16, weight: .semibold))
+                                    Text("\(jsonStr(u["name"]))")
+                                        .scaledFont(16, weight: .semibold)
                                         .foregroundStyle(Brand.text)
                                     Text(sinceLine())
-                                        .font(.system(size: 12))
+                                        .scaledFont(12)
                                         .foregroundStyle(Brand.muted)
                                 }
                                 Spacer()
@@ -158,7 +158,7 @@ struct AccountView: View {
                         .buttonStyle(.plain)
                     }
 
-                    let role = "\(u["role"] ?? "")"
+                    let role = "\(jsonStr(u["role"]))"
                     if role == "admin" || role == "support" {
                         CardBox(padding: EdgeInsets()) {
                             Button {
@@ -194,12 +194,11 @@ struct AccountView: View {
                             )) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Server-Warnungen")
-                                        .font(.system(size: 16,
-                                                      weight: .semibold))
+                                        .scaledFont(16, weight: .semibold)
                                     Text(d["server_alerts"] as? Bool == true
                                          ? "An: bei Absturz, vollem Speicher, Backup-Fehler"
                                          : "Aus")
-                                        .font(.system(size: 12))
+                                        .scaledFont(12)
                                         .foregroundStyle(Brand.muted)
                                 }
                             }
@@ -277,7 +276,7 @@ struct AccountView: View {
                                     .foregroundStyle(Brand.error)
                                     .frame(width: 24)
                                 Text("Abmelden")
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .scaledFont(16, weight: .semibold)
                                     .foregroundStyle(Brand.error)
                                 Spacer()
                             }
@@ -289,7 +288,7 @@ struct AccountView: View {
                     }
 
                     Text("Your Hoster App \(appVersion)")
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 4)
@@ -318,10 +317,10 @@ struct AccountView: View {
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(16, weight: .semibold)
                     .foregroundStyle(Brand.text)
                 Text(sub)
-                    .font(.system(size: 12))
+                    .scaledFont(12)
                     .foregroundStyle(Brand.muted)
             }
             Spacer()
@@ -358,11 +357,11 @@ struct AccountView: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(16, weight: .semibold)
                         .foregroundStyle(Brand.text)
                     if let sub {
                         Text(sub)
-                            .font(.system(size: 12))
+                            .scaledFont(12)
                             .foregroundStyle(Brand.muted)
                     }
                 }
@@ -380,10 +379,10 @@ struct AccountView: View {
 
     @ViewBuilder
     private func avatarView(size: CGFloat) -> some View {
-        let avatar = "\(u["avatar"] ?? "")"
-        let initials = "\(u["initials"] ?? "")"
+        let avatar = "\(jsonStr(u["avatar"]))"
+        let initials = "\(jsonStr(u["initials"]))"
             .isEmpty ? "\(u["name"] ?? "?")".prefix(2).uppercased()
-                     : "\(u["initials"] ?? "")"
+                     : "\(jsonStr(u["initials"]))"
         if avatar.hasPrefix("http"), let url = URL(string: avatar) {
             AsyncImage(url: url) { img in
                 img.resizable().scaledToFill()
@@ -403,7 +402,7 @@ struct AccountView: View {
     }
 
     private func sinceLine() -> String {
-        let created = "\(u["created_at"] ?? "")"
+        let created = "\(jsonStr(u["created_at"]))"
         let months = ["Januar", "Februar", "März", "April", "Mai", "Juni",
                       "Juli", "August", "September", "Oktober", "November",
                       "Dezember"]
@@ -487,12 +486,12 @@ struct ProfileView: View {
                 } else {
                     Text(verified ? "E-Mail bestätigt"
                                  : "E-Mail noch nicht bestätigt")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
 
                     CardBox {
                         HStack(spacing: 16) {
-                            let avatar = "\(d["avatar"] ?? "")"
+                            let avatar = "\(jsonStr(d["avatar"]))"
                             if avatar.hasPrefix("http"),
                                let url = URL(string: avatar) {
                                 AsyncImage(url: url) { img in
@@ -507,7 +506,7 @@ struct ProfileView: View {
                                     .fill(Brand.cardAlt)
                                     .frame(width: 72, height: 72)
                                     .overlay(Text(name.prefix(2).uppercased())
-                                        .font(.system(size: 26, weight: .bold)))
+                                        .scaledFont(26, weight: .bold))
                             }
                             VStack(alignment: .leading, spacing: 8) {
                                 Button {
@@ -545,10 +544,10 @@ struct ProfileView: View {
                                     Image(systemName: "envelope.badge")
                                         .foregroundStyle(Brand.warning)
                                     Text("Bitte bestätige deine E-Mail-Adresse")
-                                        .font(.system(size: 15))
+                                        .scaledFont(15)
                                 }
                                 Text("Ohne Bestätigung kannst du nichts bestellen.")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 Button {
                                     Task { await verify() }
@@ -567,7 +566,7 @@ struct ProfileView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Benutzername")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 TextField("Benutzername", text: $name)
                                     .textFieldStyle(.roundedBorder)
@@ -580,7 +579,7 @@ struct ProfileView: View {
                             }
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("E-Mail")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 TextField("E-Mail", text: $email)
                                     .textFieldStyle(.roundedBorder)
@@ -592,9 +591,9 @@ struct ProfileView: View {
                             Toggle(isOn: $changelogMails) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Neuigkeiten per E-Mail")
-                                        .font(.system(size: 16))
+                                        .scaledFont(16)
                                     Text("Wenn es neue Funktionen gibt")
-                                        .font(.system(size: 12))
+                                        .scaledFont(12)
                                         .foregroundStyle(Brand.muted)
                                 }
                             }
@@ -602,9 +601,9 @@ struct ProfileView: View {
                             Toggle(isOn: $newsletter) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Newsletter")
-                                        .font(.system(size: 16))
+                                        .scaledFont(16)
                                     Text("Angebote und News, höchstens ein paar Mal im Jahr")
-                                        .font(.system(size: 12))
+                                        .scaledFont(12)
                                         .foregroundStyle(Brand.muted)
                                 }
                             }
@@ -626,7 +625,7 @@ struct ProfileView: View {
                         }
                     }
 
-                    let discord = "\(d["discord"] ?? "")"
+                    let discord = "\(jsonStr(d["discord"]))"
                     if !discord.isEmpty {
                         CardBox(padding: EdgeInsets()) {
                             HStack(spacing: 14) {
@@ -635,10 +634,9 @@ struct ProfileView: View {
                                     .frame(width: 24)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Discord verknüpft")
-                                        .font(.system(size: 16,
-                                                      weight: .semibold))
+                                        .scaledFont(16, weight: .semibold)
                                     Text(discord)
-                                        .font(.system(size: 12))
+                                        .scaledFont(12)
                                         .foregroundStyle(Brand.muted)
                                 }
                                 Spacer()
@@ -659,11 +657,10 @@ struct ProfileView: View {
                                         .frame(width: 24)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text("Konto löschen")
-                                            .font(.system(size: 16,
-                                                          weight: .semibold))
+                                            .scaledFont(16, weight: .semibold)
                                             .foregroundStyle(Brand.error)
                                         Text("Geht erst, wenn alle Abos beendet sind")
-                                            .font(.system(size: 12))
+                                            .scaledFont(12)
                                             .foregroundStyle(Brand.muted)
                                     }
                                     Spacer()
@@ -694,8 +691,8 @@ struct ProfileView: View {
         do {
             let r = try await session.api.get("/account")
             d = r.data as? [String: Any] ?? [:]
-            name = "\(d["name"] ?? "")"
-            email = "\(d["email"] ?? "")"
+            name = "\(jsonStr(d["name"]))"
+            email = "\(jsonStr(d["email"]))"
             changelogMails = d["changelog_mails"] as? Bool ?? false
             newsletter = d["newsletter"] as? Bool ?? false
         } catch let e as ApiError {
@@ -717,7 +714,7 @@ struct ProfileView: View {
             "newsletter": newsletter
         ]
         let mailChanged = email.trimmingCharacters(in: .whitespaces)
-            .lowercased() != "\(d["email"] ?? "")".lowercased()
+            .lowercased() != "\(jsonStr(d["email"]))".lowercased()
         if mailChanged {
             guard await formSheet(
                 title: "E-Mail ändern",
@@ -778,7 +775,7 @@ struct ProfileView: View {
     }
 
     private func deleteAccount() async {
-        let username = "\(d["name"] ?? "")"
+        let username = "\(jsonStr(d["name"]))"
         guard await formSheet(
             title: "Konto endgültig löschen?",
             text: "Dein Konto und alle Daten werden gelöscht. Rechnungen bleiben für die Buchhaltung. Tippe zur Bestätigung deinen Benutzernamen „\(username)“.",
@@ -833,7 +830,7 @@ struct AddressView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Steht auf deinen Rechnungen.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
                     CardBox {
                         VStack(alignment: .leading, spacing: 10) {
@@ -846,7 +843,7 @@ struct AddressView: View {
                             }
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Land")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 let countries = (d["countries"]
                                     as? [String: String]) ?? [:]
@@ -893,7 +890,7 @@ struct AddressView: View {
                        number: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.system(size: 12))
+                .scaledFont(12)
                 .foregroundStyle(Brand.muted)
             TextField(label, text: text)
                 .textFieldStyle(.roundedBorder)
@@ -908,13 +905,13 @@ struct AddressView: View {
             let r = try await session.api.get("/account")
             d = r.data as? [String: Any] ?? [:]
             let b = d["billing"] as? [String: Any] ?? [:]
-            bn = "\(b["billing_name"] ?? "")"
-            bc = "\(b["billing_company"] ?? "")"
-            bs = "\(b["billing_street"] ?? "")"
-            bz = "\(b["billing_zip"] ?? "")"
-            bo = "\(b["billing_city"] ?? "")"
-            country = "\(b["billing_country"] ?? "")"
-            vat = "\(b["vat_id"] ?? "")"
+            bn = "\(jsonStr(b["billing_name"]))"
+            bc = "\(jsonStr(b["billing_company"]))"
+            bs = "\(jsonStr(b["billing_street"]))"
+            bz = "\(jsonStr(b["billing_zip"]))"
+            bo = "\(jsonStr(b["billing_city"]))"
+            country = "\(jsonStr(b["billing_country"]))"
+            vat = "\(jsonStr(b["vat_id"]))"
             if country.isEmpty,
                let countries = d["countries"] as? [String: String],
                let first = countries.keys.sorted().first {
@@ -977,7 +974,7 @@ struct SecurityView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Anmeldung und Geräte")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
 
                     CardBox(padding: EdgeInsets()) {
@@ -1021,7 +1018,7 @@ struct SecurityView: View {
                             }
                         }
                         Text("Neue Passkeys legst du im Browser an.")
-                            .font(.system(size: 12))
+                            .scaledFont(12)
                             .foregroundStyle(Brand.muted)
                             .padding(.leading, 4)
                     }
@@ -1031,7 +1028,7 @@ struct SecurityView: View {
                         let events = (d["events"] as? [[String: Any]]) ?? []
                         if events.isEmpty {
                             Text("Noch keine.")
-                                .font(.system(size: 15))
+                                .scaledFont(15)
                                 .foregroundStyle(Brand.muted)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 12)
@@ -1065,11 +1062,11 @@ struct SecurityView: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(16, weight: .semibold)
                         .foregroundStyle(danger ? Brand.error : Brand.text)
                     if let sub {
                         Text(sub)
-                            .font(.system(size: 12))
+                            .scaledFont(12)
                             .foregroundStyle(Brand.muted)
                     }
                 }
@@ -1088,8 +1085,8 @@ struct SecurityView: View {
     }
 
     private func passkeyRow(_ p: [String: Any]) -> some View {
-        let last = "\(p["last_used"] ?? "")"
-        var sub = "seit \(p["created"] ?? "")"
+        let last = "\(jsonStr(p["last_used"]))"
+        var sub = "seit \(jsonStr(p["created"]))"
         if !last.isEmpty { sub += " · zuletzt \(last)" }
         return Button {
             Task { await passkeyActions(p) }
@@ -1099,11 +1096,11 @@ struct SecurityView: View {
                     .foregroundStyle(Brand.text)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(p["name"] ?? "")")
-                        .font(.system(size: 16))
+                    Text("\(jsonStr(p["name"]))")
+                        .scaledFont(16)
                         .foregroundStyle(Brand.text)
                     Text(sub)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer()
@@ -1120,7 +1117,7 @@ struct SecurityView: View {
 
     private func eventRow(_ e: [String: Any]) -> some View {
         let ok = e["ok"] as? Bool ?? false
-        var parts = ["\(e["date"] ?? "")", "\(e["ip"] ?? "")"]
+        var parts = ["\(jsonStr(e["date"]))", "\(jsonStr(e["ip"]))"]
         if !ok { parts.append("fehlgeschlagen") }
         let sub = parts.filter { !$0.isEmpty }.joined(separator: " · ")
         return HStack(spacing: 14) {
@@ -1128,11 +1125,11 @@ struct SecurityView: View {
                 .foregroundStyle(ok ? Brand.success : Brand.error)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(e["device"] ?? "")")
-                    .font(.system(size: 16))
+                Text("\(jsonStr(e["device"]))")
+                    .scaledFont(16)
                     .foregroundStyle(Brand.text)
                 Text(sub)
-                    .font(.system(size: 12))
+                    .scaledFont(12)
                     .foregroundStyle(Brand.muted)
             }
             Spacer()
@@ -1206,8 +1203,8 @@ struct SecurityView: View {
             }
         )
         guard ok != nil, let setup else { return }
-        let uri = "\(setup["uri"] ?? "")"
-        let secret = "\(setup["secret"] ?? "")"
+        let uri = "\(jsonStr(setup["uri"]))"
+        let secret = "\(jsonStr(setup["secret"]))"
         let result = await twoFactorSetupSheet(uri: uri, secret: secret) { code in
             do {
                 let r = try await self.session.api.post(
@@ -1276,8 +1273,8 @@ struct SecurityView: View {
 
     private func passkeyActions(_ p: [String: Any]) async {
         guard let pid = p["id"] else { return }
-        let name = "\(p["name"] ?? "")"
-        let created = "\(p["created"] ?? "")"
+        let name = "\(jsonStr(p["name"]))"
+        let created = "\(jsonStr(p["created"]))"
         let sheet = UIAlertController(
             title: name, message: "Passkey seit \(created)",
             preferredStyle: .actionSheet)
@@ -1365,7 +1362,7 @@ struct TokensView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Apps und Skripte mit Zugriff auf dein Konto")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
                     Button {
                         Task { await create() }
@@ -1394,7 +1391,7 @@ struct TokensView: View {
                     let base = session.api.baseUrl
                         .replacingOccurrences(of: "/app", with: "")
                     Text("Mit API-Tokens steuerst du deine Server aus eigenen Skripten: \(base)/api/v1")
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                         .padding(.horizontal, 4)
                 }
@@ -1415,13 +1412,13 @@ struct TokensView: View {
         let abilities = ((t["abilities"] as? [String]) ?? [])
             .map { abil[$0] ?? $0 }
             .joined(separator: ", ")
-        var line1 = "…\(t["hint"] ?? "") · \(abilities)"
-        if abilities.isEmpty { line1 = "…\(t["hint"] ?? "")" }
+        var line1 = "…\(jsonStr(t["hint"])) · \(abilities)"
+        if abilities.isEmpty { line1 = "…\(jsonStr(t["hint"]))" }
         var line2 = t["last_used"] != nil
-            ? "zuletzt \(t["last_used"] ?? "")" : "noch nie benutzt"
-        let expires = "\(t["expires"] ?? "")"
+            ? "zuletzt \(jsonStr(t["last_used"]))" : "noch nie benutzt"
+        let expires = "\(jsonStr(t["expires"]))"
         if !expires.isEmpty { line2 += " · läuft ab \(expires)" }
-        let title = "\(t["name"] ?? "")\(isCurrent ? " · dieses Gerät" : "")"
+        let title = "\(jsonStr(t["name"]))\(isCurrent ? " · dieses Gerät" : "")"
 
         return Button {
             Task { await remove(t) }
@@ -1433,13 +1430,13 @@ struct TokensView: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 16))
+                        .scaledFont(16)
                         .foregroundStyle(Brand.text)
                     Text(line1)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                     Text(line2)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer()
@@ -1493,7 +1490,7 @@ struct TokensView: View {
                 do {
                     let r = try await self.session.api.post("/tokens",
                                                             body: v)
-                    newToken = "\(r.data["token"] ?? "")"
+                    newToken = "\(jsonStr(r.data["token"]))"
                     return nil
                 } catch let e as ApiError { return e.message }
                 catch { return "Etwas ist schiefgelaufen." }
@@ -1523,12 +1520,12 @@ struct TokensView: View {
         }
         let isApp = t["app"] as? Bool == true
         guard await confirmAsk(
-            title: "„\(t["name"] ?? "")“ entfernen?",
+            title: "„\(jsonStr(t["name"]))“ entfernen?",
             message: isApp ? "Das Gerät wird abgemeldet."
                            : "Skripte mit diesem Token funktionieren sofort nicht mehr.",
             okLabel: "Entfernen") else { return }
         do {
-            _ = try await session.api.delete("/tokens/\(t["id"] ?? "")")
+            _ = try await session.api.delete("/tokens/\(jsonStr(t["id"]))")
             await load()
         } catch let e as ApiError {
             ToastCenter.shared.show(e.message, error: true)
@@ -1556,7 +1553,7 @@ struct IdeasView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Was sollen wir als Nächstes bauen?")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
                     Button {
                         Task { await create() }
@@ -1603,9 +1600,9 @@ struct IdeasView: View {
     private func ideaCard(_ x: [String: Any]) -> some View {
         let voted = x["voted"] as? Bool ?? false
         let closed = x["closed"] as? Bool ?? false
-        let body_ = "\(x["body"] ?? "")"
-        let note = "\(x["team_note"] ?? "")"
-        let status = "\(x["status"] ?? "")"
+        let body_ = "\(jsonStr(x["body"]))"
+        let note = "\(jsonStr(x["team_note"]))"
+        let status = "\(jsonStr(x["status"]))"
 
         return CardBox {
             HStack(alignment: .top, spacing: 8) {
@@ -1614,7 +1611,7 @@ struct IdeasView: View {
                         Task { await vote(x) }
                     } label: {
                         Image(systemName: "chevron.up")
-                            .font(.system(size: 26, weight: .bold))
+                            .scaledFont(26, weight: .bold)
                             .foregroundStyle(voted ? Brand.accent : Brand.muted)
                             .frame(width: 44, height: 36)
                             .contentShape(Rectangle())
@@ -1622,24 +1619,24 @@ struct IdeasView: View {
                     .buttonStyle(.plain)
                     .disabled(closed)
                     Text("\(x["votes"] ?? 0)")
-                        .font(.system(size: 15, weight: .heavy))
+                        .scaledFont(15, weight: .heavy)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("\(x["title"] ?? "")")
-                        .font(.system(size: 15, weight: .bold))
+                    Text("\(jsonStr(x["title"]))")
+                        .scaledFont(15, weight: .bold)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("\(x["status_label"] ?? "")")
-                        .font(.system(size: 12, weight: .semibold))
+                    Text("\(jsonStr(x["status_label"]))")
+                        .scaledFont(12, weight: .semibold)
                         .foregroundStyle(tone(status))
                     if !body_.isEmpty {
                         Text(body_)
-                            .font(.system(size: 13))
+                            .scaledFont(13)
                             .foregroundStyle(Brand.text)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if !note.isEmpty {
                         Text("Team: \(note)")
-                            .font(.system(size: 13))
+                            .scaledFont(13)
                             .foregroundStyle(Brand.accentText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1751,24 +1748,24 @@ struct NotificationsView: View {
     private func row(_ n: [String: Any]) -> some View {
         let read = n["read"] as? Bool ?? false
         return Button {
-            openPanelLink("\(n["url"] ?? "")", session: session, router: router)
+            openPanelLink("\(jsonStr(n["url"]))", session: session, router: router)
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: "bell")
                     .foregroundStyle(read ? Brand.muted : Brand.accent)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(n["title"] ?? "")")
+                    Text("\(jsonStr(n["title"]))")
                         .font(.system(size: 16,
                                       weight: read ? .regular : .semibold))
                         .foregroundStyle(Brand.text)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("\(n["body"] ?? "")")
-                        .font(.system(size: 12))
+                    Text("\(jsonStr(n["body"]))")
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("\(n["date"] ?? "")")
-                        .font(.system(size: 12))
+                    Text("\(jsonStr(n["date"]))")
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer(minLength: 0)
@@ -1817,7 +1814,7 @@ struct ChangelogView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Was sich bei Your Hoster geändert hat")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
                     if entries.isEmpty {
                         EmptyBox(icon: "newspaper",
@@ -1841,16 +1838,16 @@ struct ChangelogView: View {
 
     @ViewBuilder
     private func entryCard(_ e: [String: Any]) -> some View {
-        let version = "\(e["version"] ?? "")"
-        let date = "\(e["date"] ?? "")"
+        let version = "\(jsonStr(e["version"]))"
+        let date = "\(jsonStr(e["date"]))"
         let head = version.isEmpty ? date : "Version \(version) · \(date)"
         VStack(alignment: .leading, spacing: 4) {
             Text(head)
-                .font(.system(size: 12))
+                .scaledFont(12)
                 .foregroundStyle(Brand.muted)
-            Text("\(e["title"] ?? "")")
-                .font(.system(size: 17, weight: .bold))
-            HtmlTextView(html: "\(e["html"] ?? "")")
+            Text("\(jsonStr(e["title"]))")
+                .scaledFont(17, weight: .bold)
+            HtmlTextView(html: "\(jsonStr(e["html"]))")
                 .padding(.top, 4)
         }
         .padding(16)
@@ -1948,9 +1945,9 @@ struct TFASetupView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Mit der Authenticator-App verbinden")
-                    .font(.system(size: 19, weight: .bold))
+                    .scaledFont(19, weight: .bold)
                 Text("Scanne den Code (z. B. Google Authenticator, Microsoft Authenticator oder 2FAS) oder gib den Schlüssel ein.")
-                    .font(.system(size: 14))
+                    .scaledFont(14)
                     .foregroundStyle(Brand.muted)
                 if !uri.isEmpty, let img = qrImage(uri) {
                     Image(uiImage: img)
@@ -1963,7 +1960,7 @@ struct TFASetupView: View {
                         .background(Color.white)
                 }
                 Text(secret.grouped)
-                    .font(.system(size: 15).monospaced())
+                    .scaledFont(15, design: .monospaced)
                     .frame(maxWidth: .infinity, alignment: .center)
                 if !uri.isEmpty {
                     Button {
@@ -1980,7 +1977,7 @@ struct TFASetupView: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("6-stelliger Code aus der App")
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                     TextField("000000", text: $code)
                         .textFieldStyle(.roundedBorder)
@@ -1991,7 +1988,7 @@ struct TFASetupView: View {
                 }
                 if let e = state.error {
                     Text(e)
-                        .font(.system(size: 13))
+                        .scaledFont(13)
                         .foregroundStyle(Brand.error)
                 }
                 HStack(spacing: 10) {

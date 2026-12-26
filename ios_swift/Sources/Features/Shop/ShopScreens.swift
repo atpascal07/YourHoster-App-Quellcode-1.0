@@ -32,7 +32,7 @@ func shopSpecs(_ p: [String: Any]) -> String {
 
 private func shopBadge(_ text: String, _ color: Color) -> some View {
     Text(text)
-        .font(.system(size: 11, weight: .bold))
+        .scaledFont(11, weight: .bold)
         .foregroundStyle(color)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
@@ -62,7 +62,7 @@ struct ShopView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Monatlich, jederzeit kündbar. Mit PayPal oder Guthaben.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
 
                     if !blockers.isEmpty {
@@ -73,16 +73,16 @@ struct ShopView: View {
                        blockers.isEmpty {
                         CardBox {
                             VStack(spacing: 6) {
-                                Text("Erst testen: \(test["hours"] ?? "") Stunden gratis")
-                                    .font(.system(size: 18, weight: .heavy))
-                                Text("Ein \(test["name"] ?? "")-Server ohne Bezahlung. Danach mit Guthaben behalten oder einfach auslaufen lassen.")
-                                    .font(.system(size: 13))
+                                Text("Erst testen: \(jsonStr(test["hours"])) Stunden gratis")
+                                    .scaledFont(18, weight: .heavy)
+                                Text("Ein \(jsonStr(test["name"]))-Server ohne Bezahlung. Danach mit Guthaben behalten oder einfach auslaufen lassen.")
+                                    .scaledFont(13)
                                     .foregroundStyle(Brand.muted)
                                     .multilineTextAlignment(.center)
                                     .padding(.top, 4)
                                 Button {
                                     router.pushShopPlan(
-                                        .plan("\(test["plan"] ?? "")",
+                                        .plan("\(jsonStr(test["plan"]))",
                                               test: true))
                                 } label: {
                                     Label("Testserver starten",
@@ -126,15 +126,15 @@ struct ShopView: View {
                     Image(systemName: "exclamationmark.triangle")
                         .foregroundStyle(Brand.warning)
                     Text("Vor der ersten Bestellung")
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(15, weight: .semibold)
                 }
                 if blockers.contains("verify") {
                     Text("Bestätige deine E-Mail-Adresse.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                 }
                 if blockers.contains("billing") {
                     Text("Trag deine Rechnungsadresse ein.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                 }
                 if blockers.contains("billing") {
                     Button {
@@ -171,20 +171,20 @@ struct ShopView: View {
             || (isFree && freeLeft < 1)
             || (!isFree && !(d["paypal"] as? Bool ?? false)
                 && !(d["credit"] as? Bool ?? false))
-        let offer = "\(p["offer"] ?? "")"
-        let first = "\(p["first"] ?? "")"
-        let yearly = "\(p["yearly"] ?? "")"
-        let description = "\(p["description"] ?? "")"
+        let offer = "\(jsonStr(p["offer"]))"
+        let first = "\(jsonStr(p["first"]))"
+        let yearly = "\(jsonStr(p["yearly"]))"
+        let description = "\(jsonStr(p["description"]))"
 
         CardBox {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(p["name"] ?? "")")
-                            .font(.system(size: 17, weight: .bold))
+                        Text("\(jsonStr(p["name"]))")
+                            .scaledFont(17, weight: .bold)
                         if !description.isEmpty {
                             Text(description)
-                                .font(.system(size: 13))
+                                .scaledFont(13)
                                 .foregroundStyle(Brand.muted)
                         }
                     }
@@ -194,11 +194,11 @@ struct ShopView: View {
                     }
                 }
                 HStack(alignment: .bottom, spacing: 4) {
-                    Text("\(p["price"] ?? "")")
-                        .font(.system(size: 34, weight: .heavy))
+                    Text("\(jsonStr(p["price"]))")
+                        .scaledFont(34, weight: .heavy)
                     if !isFree {
                         Text("/ Monat")
-                            .font(.system(size: 14))
+                            .scaledFont(14)
                             .foregroundStyle(Brand.muted)
                             .padding(.bottom, 6)
                     }
@@ -209,17 +209,17 @@ struct ShopView: View {
                     shopBadge(badge, Brand.success)
                 }
                 Text(shopSpecs(p))
-                    .font(.system(size: 13))
+                    .scaledFont(13)
                     .foregroundStyle(Brand.muted)
                     .lineSpacing(5)
                 if !yearly.isEmpty {
-                    Text("oder \(yearly) im Jahr mit Guthaben (−\(d["yearly_discount"] ?? "") %)")
-                        .font(.system(size: 12))
+                    Text("oder \(yearly) im Jahr mit Guthaben (−\(jsonStr(d["yearly_discount"])) %)")
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Button {
                     router.pushShopPlan(
-                        .plan("\(p["id"] ?? "")", test: false))
+                        .plan("\(jsonStr(p["id"]))", test: false))
                 } label: {
                     Text(isFree && freeLeft < 1
                          ? "Gratis-Server schon vergeben" : "Auswählen")
@@ -310,14 +310,14 @@ struct PlanView: View {
                         .padding(.top, 40)
                 } else {
                     Text(headerLine())
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
 
                     CardBox {
                         VStack(alignment: .leading, spacing: 10) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Name deines Servers")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 TextField("z. B. Survival mit Freunden",
                                           text: $name)
@@ -330,8 +330,8 @@ struct PlanView: View {
                             }
                             Picker("Spiel", selection: $eggId) {
                                 ForEach(games.indices, id: \.self) { i in
-                                    Text("\(games[i]["name"] ?? "")")
-                                        .tag("\(games[i]["id"] ?? "")")
+                                    Text("\(jsonStr(games[i]["name"]))")
+                                        .tag("\(jsonStr(games[i]["id"]))")
                                 }
                             }
                             .onChange(of: eggId) { _ in renderEnv() }
@@ -343,8 +343,8 @@ struct PlanView: View {
                             if locations.count > 1 {
                                 Picker("Standort", selection: $nodeId) {
                                     ForEach(locations.indices, id: \.self) { i in
-                                        Text("\(locations[i]["name"] ?? "")")
-                                            .tag("\(locations[i]["id"] ?? "")")
+                                        Text("\(jsonStr(locations[i]["name"]))")
+                                            .tag("\(jsonStr(locations[i]["id"]))")
                                     }
                                 }
                             }
@@ -353,8 +353,8 @@ struct PlanView: View {
                                 && !test && plan["credit"] as? Bool == true
                             if showPay {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("Bezahlen mit · dein Guthaben: \(shop["balance"] ?? "")")
-                                        .font(.system(size: 12))
+                                    Text("Bezahlen mit · dein Guthaben: \(jsonStr(shop["balance"]))")
+                                        .scaledFont(12)
                                         .foregroundStyle(Brand.muted)
                                     Picker("", selection: Binding(
                                         get: { pay },
@@ -367,11 +367,11 @@ struct PlanView: View {
                                             Text("PayPal, monatlich")
                                                 .tag("paypal")
                                         }
-                                        Text("Guthaben, monatlich (\(plan["price"] ?? ""))")
+                                        Text("Guthaben, monatlich (\(jsonStr(plan["price"])))")
                                             .tag("credit_month")
-                                        let yearly = "\(plan["yearly"] ?? "")"
+                                        let yearly = "\(jsonStr(plan["yearly"]))"
                                         if !yearly.isEmpty {
-                                            Text("Guthaben, jährlich (\(yearly), −\(shop["yearly_discount"] ?? "") %)")
+                                            Text("Guthaben, jährlich (\(yearly), −\(jsonStr(shop["yearly_discount"])) %)")
                                                 .tag("credit_year")
                                         }
                                     }
@@ -398,7 +398,7 @@ struct PlanView: View {
                                 }
                                 if !couponMsg.isEmpty {
                                     Text(couponMsg)
-                                        .font(.system(size: 12))
+                                        .scaledFont(12)
                                         .foregroundStyle(couponOk
                                                          ? Brand.success
                                                          : Brand.error)
@@ -408,14 +408,14 @@ struct PlanView: View {
                             CardBox {
                                 VStack(spacing: 2) {
                                     Text("Erster Monat")
-                                        .font(.system(size: 12))
+                                        .scaledFont(12)
                                         .foregroundStyle(Brand.muted)
                                     Text(test ? "Gratis" : first)
-                                        .font(.system(size: 24, weight: .heavy))
+                                        .scaledFont(24, weight: .heavy)
                                     Text(test
                                          ? "Endet nach der Testzeit von selbst"
                                          : monthly)
-                                        .font(.system(size: 12))
+                                        .scaledFont(12)
                                         .foregroundStyle(Brand.muted)
                                 }
                                 .frame(maxWidth: .infinity)
@@ -429,7 +429,7 @@ struct PlanView: View {
                                         }
                                     } label: {
                                         Text("Ich akzeptiere die AGB")
-                                            .font(.system(size: 15))
+                                            .scaledFont(15)
                                             .underline()
                                             .foregroundStyle(Brand.accentText)
                                     }
@@ -481,7 +481,7 @@ struct PlanView: View {
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 Text(label)
-                    .font(.system(size: 12))
+                    .scaledFont(12)
                     .foregroundStyle(Brand.muted)
                 TextField(label, text: Binding(
                     get: { envValues[key] ?? "" },
@@ -493,7 +493,7 @@ struct PlanView: View {
     }
 
     private func headerLine() -> String {
-        let price = "\(plan["price"] ?? "")"
+        let price = "\(jsonStr(plan["price"]))"
         let suffix = plan["free"] as? Bool == true ? "" : " pro Monat"
         let specs = shopSpecs(plan).components(separatedBy: " · ")
             .prefix(3).joined(separator: " · ")
@@ -509,11 +509,11 @@ struct PlanView: View {
 
     private func envLabel(_ key: String) -> String {
         let envKey = key.hasPrefix("env.") ? String(key.dropFirst(4)) : key
-        for g in games where "\(g["id"] ?? "")" == eggId {
+        for g in games where "\(jsonStr(g["id"]))" == eggId {
             for v in (g["variables"] as? [[String: Any]]) ?? []
-                where "\(v["env"] ?? "")" == envKey {
-                let desc = "\(v["description"] ?? "")"
-                let n = "\(v["name"] ?? "")"
+                where "\(jsonStr(v["env"]))" == envKey {
+                let desc = "\(jsonStr(v["description"]))"
+                let n = "\(jsonStr(v["name"]))"
                 return desc.isEmpty ? n : "\(n) · \(desc)"
             }
         }
@@ -524,12 +524,12 @@ struct PlanView: View {
         var options: [String: [String]] = [:]
         var order: [String] = []
         var values: [String: String] = [:]
-        for g in games where "\(g["id"] ?? "")" == eggId {
+        for g in games where "\(jsonStr(g["id"]))" == eggId {
             for v in (g["variables"] as? [[String: Any]]) ?? [] {
-                let rules = "\(v["rules"] ?? "")"
-                let key = "env.\(v["env"] ?? "")"
+                let rules = "\(jsonStr(v["rules"]))"
+                let key = "env.\(jsonStr(v["env"]))"
                 order.append(key)
-                values[key] = envValues[key] ?? "\(v["default"] ?? "")"
+                values[key] = envValues[key] ?? "\(jsonStr(v["default"]))"
                 if let m = rules.firstMatch(pattern: #"in:([^|]+)"#) {
                     options[key] = m.components(separatedBy: ",")
                 }
@@ -543,15 +543,15 @@ struct PlanView: View {
     private func syncPay() {
         let p = plan
         if pay == "credit_year" {
-            first = "\(p["yearly"] ?? "")"
+            first = "\(jsonStr(p["yearly"]))"
             monthly = "für 12 Monate, danach automatisch aus dem Guthaben"
         } else {
             let pFirst = p["first"]
-            first = (!credit && pFirst != nil) ? "\(pFirst ?? "")"
-                                               : "\(p["price"] ?? "")"
+            first = (!credit && pFirst != nil) ? "\(jsonStr(pFirst))"
+                                               : "\(jsonStr(p["price"]))"
             monthly = credit
                 ? "pro Monat, automatisch aus dem Guthaben"
-                : "danach \(p["price"] ?? "") pro Monat"
+                : "danach \(jsonStr(p["price"])) pro Monat"
         }
     }
 
@@ -564,13 +564,13 @@ struct PlanView: View {
             d = r.data as? [String: Any] ?? [:]
             shop = ((try? await session.api.get("/shop"))?.data
                     as? [String: Any]) ?? [:]
-            if let g = games.first { eggId = "\(g["id"] ?? "")" }
-            if let l = locations.first { nodeId = "\(l["id"] ?? "")" }
+            if let g = games.first { eggId = "\(jsonStr(g["id"]))" }
+            if let l = locations.first { nodeId = "\(jsonStr(l["id"]))" }
             pay = plan["paypal"] as? Bool == true ? "paypal" : "credit_month"
-            first = "\(plan["first"] ?? plan["price"] ?? "")"
+            first = "\(jsonStr(plan["first"] ?? plan["price"]))"
             monthly = plan["free"] as? Bool == true
                 ? "Kostenlos"
-                : "danach \(plan["price"] ?? "") pro Monat"
+                : "danach \(jsonStr(plan["price"])) pro Monat"
             renderEnv()
         } catch let e as ApiError {
             err = e.message
@@ -589,10 +589,10 @@ struct PlanView: View {
             let r = try await session.api
                 .get("/shop/\(planId)/coupon?code=\(enc)")
             couponOk = r.data["ok"] as? Bool ?? false
-            couponMsg = "\(r.data["message"] ?? "")"
+            couponMsg = "\(jsonStr(r.data["message"]))"
             if couponOk {
-                first = "\(r.data["first"] ?? "")"
-                monthly = "danach \(r.data["monthly"] ?? "") pro Monat"
+                first = "\(jsonStr(r.data["first"]))"
+                monthly = "danach \(jsonStr(r.data["monthly"])) pro Monat"
             }
         } catch let e as ApiError {
             ToastCenter.shared.show(e.message, error: true)
@@ -631,7 +631,7 @@ struct PlanView: View {
         do {
             let r = try await session.api.post("/shop/\(planId)", body: body)
             if r.data["pay"] as? Bool == true {
-                let urlStr = "\(r.data["url"] ?? "")"
+                let urlStr = "\(jsonStr(r.data["url"]))"
                 if let u = URL(string: urlStr) {
                     _ = await UIApplication.shared.open(u)
                 }
@@ -707,8 +707,8 @@ struct ChangePlanView: View {
                 } else if loading && d.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
-                    Text("Aktuell: \(d["current"] ?? "")")
-                        .font(.system(size: 14))
+                    Text("Aktuell: \(jsonStr(d["current"]))")
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
                     if plans.isEmpty {
                         EmptyBox(icon: "square.stack.3d.up",
@@ -734,12 +734,12 @@ struct ChangePlanView: View {
         let free = p["free"] as? Bool ?? false
         let suffix = free ? "" : " / Monat"
         return VStack(alignment: .leading, spacing: 6) {
-            Text("\(p["name"] ?? "")")
-                .font(.system(size: 17, weight: .bold))
-            Text("\(p["price"] ?? "")\(suffix)")
-                .font(.system(size: 15, weight: .bold))
+            Text("\(jsonStr(p["name"]))")
+                .scaledFont(17, weight: .bold)
+            Text("\(jsonStr(p["price"]))\(suffix)")
+                .scaledFont(15, weight: .bold)
             Text(shopSpecs(p))
-                .font(.system(size: 13))
+                .scaledFont(13)
                 .foregroundStyle(Brand.muted)
             Button {
                 Task { await change(p) }
@@ -776,7 +776,7 @@ struct ChangePlanView: View {
         let text = free
             ? "Die neuen Werte gelten sofort."
             : "PayPal fragt dich nach der Bestätigung des neuen Betrags. Die neuen Werte gelten, sobald PayPal bestätigt."
-        guard await confirmAsk(title: "Zu „\(p["name"] ?? "")“ wechseln?",
+        guard await confirmAsk(title: "Zu „\(jsonStr(p["name"]))“ wechseln?",
                                message: text,
                                okLabel: "Wechseln") else { return }
         do {

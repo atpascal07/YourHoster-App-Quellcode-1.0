@@ -20,7 +20,7 @@ struct TeamView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Tickets, Nodes und Server auf einen Blick.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
 
                     HStack(spacing: 10) {
@@ -29,18 +29,18 @@ struct TeamView: View {
                         meter("Neue Abos heute",
                               "\(d["new_subs_today"] ?? 0)",
                               d["today"] != nil
-                                ? "Einnahmen \(d["today"] ?? "")" : "")
+                                ? "Einnahmen \(jsonStr(d["today"]))" : "")
                     }
 
-                    let mrr = "\(d["mrr"] ?? "")"
+                    let mrr = "\(jsonStr(d["mrr"]))"
                     if !mrr.isEmpty {
                         CardBox {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Monatlich wiederkehrend")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 Text(mrr)
-                                    .font(.system(size: 30, weight: .heavy))
+                                    .scaledFont(30, weight: .heavy)
                             }
                         }
                     }
@@ -90,13 +90,13 @@ struct TeamView: View {
         CardBox {
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
-                    .font(.system(size: 12))
+                    .scaledFont(12)
                     .foregroundStyle(Brand.muted)
                 Text(value)
-                    .font(.system(size: 26, weight: .heavy))
+                    .scaledFont(26, weight: .heavy)
                 if !sub.isEmpty {
                     Text(sub)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
             }
@@ -114,10 +114,10 @@ struct TeamView: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(16, weight: .semibold)
                         .foregroundStyle(Brand.text)
                     Text(sub)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer()
@@ -141,11 +141,11 @@ struct TeamView: View {
                 .foregroundStyle(up ? Brand.success : Brand.error)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(n["name"] ?? "")")
-                    .font(.system(size: 16))
+                Text("\(jsonStr(n["name"]))")
+                    .scaledFont(16)
                     .foregroundStyle(Brand.text)
                 Text(sub)
-                    .font(.system(size: 12))
+                    .scaledFont(12)
                     .foregroundStyle(Brand.muted)
             }
             Spacer()
@@ -228,25 +228,25 @@ struct TeamTicketsView: View {
 
     private func row(_ t: [String: Any]) -> some View {
         let high = t["priority"] as? String == "high"
-        var parts = ["#\(t["id"] ?? "")", "\(t["user"] ?? "")",
-                     "\(t["last"] ?? "")"]
+        var parts = ["#\(jsonStr(t["id"]))", "\(jsonStr(t["user"]))",
+                     "\(jsonStr(t["last"]))"]
         if t["mine"] as? Bool == true { parts.append("dir zugewiesen") }
         let sub = parts.filter { !$0.isEmpty }.joined(separator: " · ")
 
         return Button {
-            router.pushAccount(.teamTicket("\(t["id"] ?? "")"))
+            router.pushAccount(.teamTicket("\(jsonStr(t["id"]))"))
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: "envelope")
                     .foregroundStyle(high ? Brand.error : Brand.text)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(t["subject"] ?? "")")
-                        .font(.system(size: 16))
+                    Text("\(jsonStr(t["subject"]))")
+                        .scaledFont(16)
                         .foregroundStyle(Brand.text)
                         .lineLimit(1)
                     Text(sub)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                         .lineLimit(1)
                 }
@@ -302,29 +302,29 @@ struct TeamTicketView: View {
                 } else if loading && d.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
-                    Text("\(d["subject"] ?? "")")
-                        .font(.system(size: 22, weight: .heavy))
+                    Text("\(jsonStr(d["subject"]))")
+                        .scaledFont(22, weight: .heavy)
                     Text(metaLine)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
 
-                    let notes = "\(user["notes"] ?? "")"
+                    let notes = "\(jsonStr(user["notes"]))"
                     let tags = ((user["tags"] as? [Any]) ?? [])
                         .map { "\($0)" }
                     if !notes.isEmpty || !tags.isEmpty {
                         CardBox {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Notizen")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 if !tags.isEmpty {
                                     Text(tags.joined(separator: ", "))
-                                        .font(.system(size: 12))
+                                        .scaledFont(12)
                                         .foregroundStyle(Brand.muted)
                                 }
                                 if !notes.isEmpty {
                                     Text(notes)
-                                        .font(.system(size: 14))
+                                        .scaledFont(14)
                                 }
                             }
                         }
@@ -345,8 +345,8 @@ struct TeamTicketView: View {
                                 }
                             }
                             ForEach(templates.indices, id: \.self) { i in
-                                chip("\(templates[i]["title"] ?? "")") {
-                                    bodyText = "\(templates[i]["body"] ?? "")"
+                                chip("\(jsonStr(templates[i]["title"]))") {
+                                    bodyText = "\(jsonStr(templates[i]["body"]))"
                                 }
                             }
                         }
@@ -354,7 +354,7 @@ struct TeamTicketView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Antwort")
-                            .font(.system(size: 12))
+                            .scaledFont(12)
                             .foregroundStyle(Brand.muted)
                         TextEditor(text: $bodyText)
                             .frame(minHeight: 120)
@@ -399,8 +399,8 @@ struct TeamTicketView: View {
     }
 
     private var metaLine: String {
-        var parts = ["#\(d["id"] ?? ticketId)", "\(user["name"] ?? "")"]
-        let server = "\(d["server"] ?? "")"
+        var parts = ["#\(d["id"] ?? ticketId)", "\(jsonStr(user["name"]))"]
+        let server = "\(jsonStr(d["server"]))"
         if !server.isEmpty { parts.append(server) }
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -408,14 +408,14 @@ struct TeamTicketView: View {
     @ViewBuilder
     private func messageBox(_ m: [String: Any]) -> some View {
         let isInternal = m["internal"] as? Bool ?? false
-        let base = "\(m["name"] ?? "") · \(m["at"] ?? "")"
+        let base = "\(jsonStr(m["name"])) · \(jsonStr(m["at"]))"
         let head = isInternal ? base + " · intern" : base
         VStack(alignment: .leading, spacing: 4) {
             Text(head)
-                .font(.system(size: 11))
+                .scaledFont(11)
                 .foregroundStyle(Brand.muted)
-            Text("\(m["body"] ?? "")")
-                .font(.system(size: 15))
+            Text("\(jsonStr(m["body"]))")
+                .scaledFont(15)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
@@ -437,7 +437,7 @@ struct TeamTicketView: View {
     private func chip(_ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(.system(size: 13, weight: .medium))
+                .scaledFont(13, weight: .medium)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
                 .background(Brand.cardAlt, in: Capsule())
@@ -464,7 +464,7 @@ struct TeamTicketView: View {
         do {
             let r = try await session.api.post(
                 "/team/tickets/\(ticketId)/draft", body: [:])
-            bodyText = "\(r.data["draft"] ?? "")"
+            bodyText = "\(jsonStr(r.data["draft"]))"
         } catch let e as ApiError {
             ToastCenter.shared.show(e.message, error: true)
         } catch {
@@ -561,8 +561,8 @@ struct TeamServersView: View {
         let color = paused ? Brand.error
                   : running ? Brand.success
                   : Brand.muted
-        var parts = ["\(s["user"] ?? "?")", "\(s["game"] ?? "")",
-                     "\(s["node"] ?? "")"]
+        var parts = ["\(s["user"] ?? "?")", "\(jsonStr(s["game"]))",
+                     "\(jsonStr(s["node"]))"]
         if paused { parts.append("pausiert") }
         let sub = parts.filter { !$0.isEmpty }.joined(separator: " · ")
 
@@ -574,11 +574,11 @@ struct TeamServersView: View {
                     .foregroundStyle(color)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(s["name"] ?? "")")
-                        .font(.system(size: 16))
+                    Text("\(jsonStr(s["name"]))")
+                        .scaledFont(16)
                         .foregroundStyle(Brand.text)
                     Text(sub)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer()
@@ -596,8 +596,8 @@ struct TeamServersView: View {
     private func powerSheet(_ s: [String: Any]) {
         guard let sid = (s["id"] as? NSNumber)?.intValue else { return }
         let alert = UIAlertController(
-            title: "\(s["name"] ?? "")",
-            message: "\(s["user"] ?? "")",
+            title: "\(jsonStr(s["name"]))",
+            message: "\(jsonStr(s["user"]))",
             preferredStyle: .actionSheet)
         let actions: [(String, String, Bool)] = [
             ("start", "Starten", false),

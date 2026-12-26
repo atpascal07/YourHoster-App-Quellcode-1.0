@@ -24,16 +24,16 @@ struct BackupsView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     if let n = router.serverNames[serverId] {
-                        Text(n).font(.system(size: 14))
+                        Text(n).scaledFont(14)
                             .foregroundStyle(Brand.muted)
                     }
                     CardBox {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("Belegt")
-                                .font(.system(size: 12))
+                                .scaledFont(12)
                                 .foregroundStyle(Brand.muted)
                             Text("\(items.count) von \(limit)")
-                                .font(.system(size: 22, weight: .heavy))
+                                .scaledFont(22, weight: .heavy)
                             Button {
                                 Task { await create() }
                             } label: {
@@ -48,7 +48,7 @@ struct BackupsView: View {
                             .disabled(items.count >= limit)
                             if items.count >= limit {
                                 Text("Alle Plätze belegt. Lösch ein altes Backup, gesperrte zuerst entsperren.")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                             }
                         }
@@ -151,10 +151,10 @@ struct BackupsView: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(b["name"] as? String ?? "")
-                        .font(.system(size: 16))
+                        .scaledFont(16)
                         .foregroundStyle(Brand.text)
                     Text(sub)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer()
@@ -261,7 +261,7 @@ struct BackupsView: View {
     private func remove(_ b: [String: Any], uuid: String) async {
         guard await formSheet(
             title: "Backup löschen?",
-            text: "„\(b["name"] as? String ?? "")“ ist danach weg.",
+            text: "„\(jsonStr(b["name"] as? String))“ ist danach weg.",
             fields: [],
             button: "Löschen",
             danger: true,
@@ -300,17 +300,17 @@ struct DatabasesView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     if let n = router.serverNames[serverId] {
-                        Text(n).font(.system(size: 14))
+                        Text(n).scaledFont(14)
                             .foregroundStyle(Brand.muted)
                     }
                     CardBox {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Belegt")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 Text("\(items.count) von \(limit)")
-                                    .font(.system(size: 22, weight: .heavy))
+                                    .scaledFont(22, weight: .heavy)
                             }
                             Spacer()
                             Button {
@@ -335,7 +335,7 @@ struct DatabasesView: View {
                             dbCard(db)
                         }
                         Text("Antippen zum Kopieren.")
-                            .font(.system(size: 12))
+                            .scaledFont(12)
                             .foregroundStyle(Brand.muted)
                             .frame(maxWidth: .infinity)
                     }
@@ -355,9 +355,9 @@ struct DatabasesView: View {
         let dbId = (db["id"] as? NSNumber)?.intValue ?? 0
         let remote = (db["remote"] as? String) ?? "%"
         let rows: [(icon: String, label: String, value: String)] = [
-            ("globe", "Host", "\(db["host"] ?? "")"),
-            ("cylinder.split.1x2", "Datenbank", "\(db["name"] ?? "")"),
-            ("person", "Benutzer", "\(db["user"] ?? "")"),
+            ("globe", "Host", "\(jsonStr(db["host"]))"),
+            ("cylinder.split.1x2", "Datenbank", "\(jsonStr(db["name"]))"),
+            ("person", "Benutzer", "\(jsonStr(db["user"]))"),
             ("key", "Passwort", "••••••••••")
         ]
         return CardBox(padding: EdgeInsets()) {
@@ -367,11 +367,11 @@ struct DatabasesView: View {
                         .foregroundStyle(Brand.text)
                         .frame(width: 24)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(db["name"] ?? "")")
-                            .font(.system(size: 16))
+                        Text("\(jsonStr(db["name"]))")
+                            .scaledFont(16)
                             .foregroundStyle(Brand.text)
                         Text("Zugriff von \(remote == "%" ? "überall" : remote)")
-                            .font(.system(size: 12))
+                            .scaledFont(12)
                             .foregroundStyle(Brand.muted)
                     }
                     Spacer()
@@ -391,7 +391,7 @@ struct DatabasesView: View {
                                 .frame(width: 24)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(r.label)
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 Text(r.value)
                                     .font(.system(.callout, design: .monospaced))
@@ -418,7 +418,7 @@ struct DatabasesView: View {
                             .foregroundStyle(Brand.text)
                             .frame(width: 24)
                         Text("Neues Passwort")
-                            .font(.system(size: 16))
+                            .scaledFont(16)
                             .foregroundStyle(Brand.text)
                         Spacer()
                     }
@@ -437,7 +437,7 @@ struct DatabasesView: View {
                             .foregroundStyle(Brand.error)
                             .frame(width: 24)
                         Text("Löschen")
-                            .font(.system(size: 16))
+                            .scaledFont(16)
                             .foregroundStyle(Brand.error)
                         Spacer()
                     }
@@ -509,7 +509,7 @@ struct DatabasesView: View {
 
     private func remove(_ db: [String: Any], dbId: Int) async {
         guard await formSheet(
-            title: "„\(db["name"] ?? "")“ löschen?",
+            title: "„\(jsonStr(db["name"]))“ löschen?",
             text: "Alle Daten in dieser Datenbank sind danach weg.",
             fields: [],
             button: "Löschen",
@@ -548,12 +548,12 @@ struct StartupView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Änderungen gelten nach einem Neustart.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
                     CardBox {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Startbefehl")
-                                .font(.system(size: 12))
+                                .scaledFont(12)
                                 .foregroundStyle(Brand.muted)
                             Text(command)
                                 .font(.system(.footnote, design: .monospaced))
@@ -592,14 +592,14 @@ struct StartupView: View {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text((v["name"] as? String) ?? "")
-                        .font(.system(size: 16))
+                        .scaledFont(16)
                         .foregroundStyle(Brand.text)
                     Text(value.isEmpty ? "–" : value)
                         .font(.system(.callout, design: .monospaced))
                         .foregroundStyle(Brand.text)
                     if !help.isEmpty {
                         Text(help)
-                            .font(.system(size: 12))
+                            .scaledFont(12)
                             .foregroundStyle(Brand.muted)
                     }
                 }
@@ -700,7 +700,7 @@ struct MembersView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Bis zu 10 Personen können mitverwalten.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
                     Button {
                         Task { await invite() }
@@ -773,13 +773,13 @@ struct MembersView: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text((m["name"] as? String) ?? email)
-                        .font(.system(size: 16))
+                        .scaledFont(16)
                         .foregroundStyle(Brand.text)
                     Text(line2)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                     Text(line3)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer()

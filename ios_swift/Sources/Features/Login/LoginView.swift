@@ -24,7 +24,7 @@ struct LoginView: View {
 
                     VStack(spacing: 6) {
                         Image(systemName: "server.rack")
-                            .font(.system(size: 44, weight: .semibold))
+                            .scaledFont(44, weight: .semibold)
                             .foregroundStyle(Brand.accent)
                         Text("Your Hoster")
                             .font(.title.bold())
@@ -42,7 +42,7 @@ struct LoginView: View {
                             .autocorrectionDisabled()
                             .focused($focused, equals: .email)
                             .padding(.horizontal, 14)
-                            .frame(height: 48)
+                            .frame(minHeight: 48)
                             .background(Color(.secondarySystemBackground),
                                         in: RoundedRectangle(cornerRadius: Brand.radiusField))
 
@@ -50,7 +50,7 @@ struct LoginView: View {
                             .textContentType(.password)
                             .focused($focused, equals: .password)
                             .padding(.horizontal, 14)
-                            .frame(height: 48)
+                            .frame(minHeight: 48)
                             .background(Color(.secondarySystemBackground),
                                         in: RoundedRectangle(cornerRadius: Brand.radiusField))
 
@@ -60,7 +60,7 @@ struct LoginView: View {
                                 .keyboardType(.numberPad)
                                 .focused($focused, equals: .code)
                                 .padding(.horizontal, 14)
-                                .frame(height: 48)
+                                .frame(minHeight: 48)
                                 .background(Color(.secondarySystemBackground),
                                             in: RoundedRectangle(cornerRadius: Brand.radiusField))
                             Text("Das Panel hat einen Bestätigungscode angefordert.")
@@ -88,7 +88,7 @@ struct LoginView: View {
                                 }
                             }
                             .frame(maxWidth: .infinity)
-                            .frame(height: 48)
+                            .frame(minHeight: 48)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(Brand.accent)
@@ -119,6 +119,9 @@ struct LoginView: View {
     }
 
     private func submit() async {
+        // die Return-Taste umgeht .disabled: nicht doppelt anmelden, nicht leer abschicken
+        guard !session.loading, !email.isEmpty, !password.isEmpty,
+              !(session.twoFactorPending && code.isEmpty) else { return }
         focused = nil
         let ok = await session.login(
             email: email,

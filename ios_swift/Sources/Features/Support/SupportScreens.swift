@@ -8,7 +8,7 @@ func ticketPill(_ status: String, _ label: String) -> some View {
                      : status == "closed" ? Brand.muted
                      : Brand.warning
     return Text(label)
-        .font(.system(size: 11, weight: .bold))
+        .scaledFont(11, weight: .bold)
         .foregroundStyle(color)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
@@ -34,9 +34,9 @@ struct SupportView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Support")
-                        .font(.system(size: 32, weight: .heavy))
+                        .scaledFont(32, weight: .heavy)
                     Text("Wir antworten meist innerhalb weniger Stunden.")
-                        .font(.system(size: 16))
+                        .scaledFont(16)
                         .foregroundStyle(Brand.muted)
 
                     if let av = availability {
@@ -48,8 +48,8 @@ struct SupportView: View {
                                     .foregroundStyle(
                                         av["online"] as? Bool == true
                                         ? Brand.success : Brand.warning)
-                                Text("\(av["text"] ?? "")")
-                                    .font(.system(size: 15))
+                                Text("\(jsonStr(av["text"]))")
+                                    .scaledFont(15)
                             }
                         }
                     }
@@ -94,10 +94,10 @@ struct SupportView: View {
                                     .frame(width: 24)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Hilfe-Center")
-                                        .font(.system(size: 16, weight: .semibold))
+                                        .scaledFont(16, weight: .semibold)
                                         .foregroundStyle(Brand.text)
                                     Text("Anleitungen und häufige Fragen")
-                                        .font(.system(size: 12))
+                                        .scaledFont(12)
                                         .foregroundStyle(Brand.muted)
                                 }
                                 Spacer()
@@ -134,32 +134,32 @@ struct SupportView: View {
     }
 
     private func ticketRow(_ t: [String: Any]) -> some View {
-        let server = "\(t["server"] ?? "")"
-        var parts = ["#\(t["id"] ?? "")"]
+        let server = "\(jsonStr(t["server"]))"
+        var parts = ["#\(jsonStr(t["id"]))"]
         if !server.isEmpty { parts.append(server) }
-        parts.append("\(t["last_reply"] ?? "")")
+        parts.append("\(jsonStr(t["last_reply"]))")
         let sub = parts.filter { !$0.isEmpty }.joined(separator: " · ")
 
         return Button {
-            router.supportPath.append(.ticket("\(t["id"] ?? "")"))
+            router.supportPath.append(.ticket("\(jsonStr(t["id"]))"))
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: "envelope")
                     .foregroundStyle(Brand.text)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(t["subject"] ?? "")")
-                        .font(.system(size: 16))
+                    Text("\(jsonStr(t["subject"]))")
+                        .scaledFont(16)
                         .foregroundStyle(Brand.text)
                         .lineLimit(1)
                     Text(sub)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                         .lineLimit(1)
                 }
                 Spacer()
-                ticketPill("\(t["status"] ?? "")",
-                           "\(t["status_label"] ?? "")")
+                ticketPill("\(jsonStr(t["status"]))",
+                           "\(jsonStr(t["status_label"]))")
                 Image(systemName: "chevron.right")
                     .imageScale(.large)
                     .foregroundStyle(Brand.muted)
@@ -203,7 +203,7 @@ struct TicketView: View {
 
     private var metaLine: String {
         var parts = ["#\(t["id"] ?? ticketId)"]
-        let server = "\(t["server"] ?? "")"
+        let server = "\(jsonStr(t["server"]))"
         if !server.isEmpty { parts.append(server) }
         return parts.joined(separator: " · ")
     }
@@ -217,14 +217,14 @@ struct TicketView: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("\(t["subject"] ?? "")")
-                            .font(.system(size: 22, weight: .heavy))
+                        Text("\(jsonStr(t["subject"]))")
+                            .scaledFont(22, weight: .heavy)
                         HStack(spacing: 8) {
                             Text(metaLine)
-                                .font(.system(size: 12))
+                                .scaledFont(12)
                                 .foregroundStyle(Brand.muted)
-                            ticketPill("\(t["status"] ?? "")",
-                                       "\(t["status_label"] ?? "")")
+                            ticketPill("\(jsonStr(t["status"]))",
+                                       "\(jsonStr(t["status_label"]))")
                         }
 
                         let messages = (t["messages"] as? [[String: Any]])
@@ -237,7 +237,7 @@ struct TicketView: View {
                             CardBox {
                                 VStack(spacing: 12) {
                                     Text("War die Hilfe gut?")
-                                        .font(.system(size: 19, weight: .bold))
+                                        .scaledFont(19, weight: .bold)
                                     HStack(spacing: 8) {
                                         Button {
                                             Task { await rate(true) }
@@ -264,7 +264,7 @@ struct TicketView: View {
                             Text(r > 0
                                  ? "Danke für deine Bewertung!"
                                  : "Danke für dein Feedback, wir schauen uns das an.")
-                                .font(.system(size: 13))
+                                .scaledFont(13)
                                 .foregroundStyle(Brand.muted)
                                 .frame(maxWidth: .infinity)
                                 .padding(.top, 4)
@@ -335,12 +335,12 @@ struct TicketView: View {
         return HStack {
             if staff { Spacer(minLength: 40) }
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(m["author"] ?? "") · \(m["date"] ?? "")")
-                    .font(.system(size: 11))
+                Text("\(jsonStr(m["author"])) · \(jsonStr(m["date"]))")
+                    .scaledFont(11)
                     .foregroundStyle(staff ? Brand.muted
                                        : Color.white.opacity(0.8))
-                Text("\(m["body"] ?? "")")
-                    .font(.system(size: 15))
+                Text("\(jsonStr(m["body"]))")
+                    .scaledFont(15)
                     .foregroundStyle(staff ? Brand.text : Color.white)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -466,14 +466,14 @@ struct NewTicketView: View {
                         .frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Beschreib kurz, was nicht klappt.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
 
                     CardBox {
                         VStack(alignment: .leading, spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Betreff")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 TextField("Worum geht es?", text: $subject)
                                     .textFieldStyle(.roundedBorder)
@@ -485,8 +485,8 @@ struct NewTicketView: View {
                             }
                             Picker("Thema", selection: $category) {
                                 ForEach(categories.indices, id: \.self) { i in
-                                    Text("\(categories[i]["label"] ?? "")")
-                                        .tag("\(categories[i]["key"] ?? "")")
+                                    Text("\(jsonStr(categories[i]["label"]))")
+                                        .tag("\(jsonStr(categories[i]["key"]))")
                                 }
                             }
                             if !servers.isEmpty {
@@ -495,14 +495,14 @@ struct NewTicketView: View {
                                     Text("Kein bestimmter Server")
                                         .tag(String?.none)
                                     ForEach(servers.indices, id: \.self) { i in
-                                        Text("\(servers[i]["name"] ?? "")")
-                                            .tag("\(servers[i]["id"] ?? "")" as String?)
+                                        Text("\(jsonStr(servers[i]["name"]))")
+                                            .tag("\(jsonStr(servers[i]["id"]))" as String?)
                                     }
                                 }
                             }
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Nachricht")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 TextEditor(text: $messageText)
                                     .frame(minHeight: 110)
@@ -573,8 +573,8 @@ struct NewTicketView: View {
     private func initDefaults() {
         category = serverId != nil ? "technical" : "general"
         if !categories.isEmpty
-            && !categories.contains(where: { "\($0["key"] ?? "")" == category }) {
-            category = "\(categories[0]["key"] ?? "")"
+            && !categories.contains(where: { "\(jsonStr($0["key"]))" == category }) {
+            category = "\(jsonStr(categories[0]["key"]))"
         }
     }
 
@@ -598,7 +598,7 @@ struct NewTicketView: View {
             if router.supportPath.last == .ticketNew(serverId: serverId) {
                 router.supportPath.removeLast()
             }
-            router.supportPath.append(.ticket("\(r.data["id"] ?? "")"))
+            router.supportPath.append(.ticket("\(jsonStr(r.data["id"]))"))
         } catch let e as ApiError {
             ToastCenter.shared.show(e.message, error: true)
         } catch {
@@ -623,7 +623,7 @@ struct HelpView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Anleitungen und häufige Fragen")
-                    .font(.system(size: 14))
+                    .scaledFont(14)
                     .foregroundStyle(Brand.muted)
                 HStack(spacing: 10) {
                     TextField("Wobei brauchst du Hilfe?", text: $query)
@@ -677,14 +677,14 @@ struct HelpView: View {
 
     @ViewBuilder
     private func groupView(_ g: [String: Any]) -> some View {
-        SectionTitle("\(g["category"] ?? "")")
+        SectionTitle("\(jsonStr(g["category"]))")
         CardBox(padding: EdgeInsets()) {
             VStack(spacing: 0) {
                 let articles = (g["articles"] as? [[String: Any]]) ?? []
                 if articles.isEmpty {
                     HStack {
                         Text("Keine Artikel")
-                            .font(.system(size: 15))
+                            .scaledFont(15)
                             .foregroundStyle(Brand.muted)
                         Spacer()
                     }
@@ -700,21 +700,21 @@ struct HelpView: View {
     }
 
     private func articleRow(_ a: [String: Any]) -> some View {
-        let excerpt = "\(a["excerpt"] ?? "")"
+        let excerpt = "\(jsonStr(a["excerpt"]))"
         return Button {
-            router.supportPath.append(.helpArticle("\(a["id"] ?? "")"))
+            router.supportPath.append(.helpArticle("\(jsonStr(a["id"]))"))
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: "doc.text")
                     .foregroundStyle(Brand.text)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(a["title"] ?? "")")
-                        .font(.system(size: 16, weight: .semibold))
+                    Text("\(jsonStr(a["title"]))")
+                        .scaledFont(16, weight: .semibold)
                         .foregroundStyle(Brand.text)
                     if !excerpt.isEmpty {
                         Text(excerpt)
-                            .font(.system(size: 12))
+                            .scaledFont(12)
                             .foregroundStyle(Brand.muted)
                             .lineLimit(2)
                     }
@@ -769,19 +769,19 @@ struct ArticleView: View {
                     ProgressView()
                         .frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
-                    Text("\(d["title"] ?? "")")
-                        .font(.system(size: 22, weight: .heavy))
-                    let excerpt = "\(d["excerpt"] ?? "")"
+                    Text("\(jsonStr(d["title"]))")
+                        .scaledFont(22, weight: .heavy)
+                    let excerpt = "\(jsonStr(d["excerpt"]))"
                     if !excerpt.isEmpty {
                         Text(excerpt)
-                            .font(.system(size: 14))
+                            .scaledFont(14)
                             .foregroundStyle(Brand.muted)
                     }
                     CardBox {
-                        HtmlTextView(html: "\(d["html"] ?? "")")
+                        HtmlTextView(html: "\(jsonStr(d["html"]))")
                     }
                     Text("Noch Fragen?")
-                        .font(.system(size: 13))
+                        .scaledFont(13)
                         .foregroundStyle(Brand.muted)
                         .frame(maxWidth: .infinity)
                     Button {

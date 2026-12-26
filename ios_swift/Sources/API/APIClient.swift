@@ -29,7 +29,7 @@ struct ApiError: Error {
 /// Alt-App bzw. `ApiClient` in Flutter:
 /// * Header: `Accept: application/json`, bei Body `Content-Type: application/json`,
 ///   mit Token `Authorization: Bearer <token>`.
-/// * Kein Timeout, kein Retry (Browser-Verhalten).
+/// * Timeout 20 s (wie Android), kein automatischer Retry.
 /// * Netzwerkfehler → `ApiError(offline)` mit „Keine Verbindung. …“.
 /// * HTTP 401 mit gesetztem Token → Abmeldung + „Bitte melde dich neu an.“.
 /// * Alle anderen Nicht-2xx (202 zählt als Erfolg) → Servermeldung o. Default.
@@ -47,9 +47,10 @@ final class APIClient {
     init(baseUrl: String) {
         self.baseUrl = baseUrl
         let config = URLSessionConfiguration.default
-        // „Kein Timeout“ wie fetch() – großzügige Grenze statt Dio-Default.
-        config.timeoutIntervalForRequest = 3600
-        config.timeoutIntervalForResource = 7200
+        // Wie die Android-App: nach 20 s ohne Antwort aufgeben, damit kein Knopf
+        // bei halb toter Verbindung gesperrt bleibt (eine Anfrage höchstens 90 s).
+        config.timeoutIntervalForRequest = 20
+        config.timeoutIntervalForResource = 90
         session = URLSession(configuration: config)
     }
 
@@ -101,6 +102,9 @@ final class APIClient {
             http = httpRes
         } catch let e as ApiError {
             throw e
+        } catch let e as URLError where e.code == .timedOut {
+            throw ApiError(message: "Der Server antwortet gerade nicht. Prüf dein Internet und versuch es nochmal.",
+                           offline: true)
         } catch {
             throw ApiError(message: "Keine Verbindung. Prüfe dein Internet.",
                            offline: true)
@@ -148,4 +152,11 @@ final class APIClient {
         }
         return "Etwas ist schiefgelaufen."
     }
+}
+
+/// Text of a JSON value for the screen: missing values and JSON `null` (NSNull) become "",
+/// so nothing shows "<null>" (string interpolation of NSNull prints exactly that).
+func jsonStr(_ value: Any?) -> String {
+    guard let value, !(value is NSNull) else { return "" }
+    return "\(value)"
 }

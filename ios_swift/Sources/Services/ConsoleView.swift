@@ -37,7 +37,7 @@ struct ConsoleView: View {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
                             Text(line.text)
-                                .font(.system(size: 12, design: .monospaced))
+                                .scaledFont(12, design: .monospaced)
                                 .foregroundStyle(line.muted ? Brand.muted : Color(hex: 0xFFD7DEEA))
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .id(idx)

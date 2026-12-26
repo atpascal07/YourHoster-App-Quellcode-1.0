@@ -29,17 +29,17 @@ struct PlayersView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Funktioniert, solange der Server läuft.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
 
                     if let players {
                         CardBox {
                             VStack(spacing: 2) {
                                 Text("Online")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 Text("\(players["online"] ?? 0) / \(players["max"] ?? 0)")
-                                    .font(.system(size: 26, weight: .heavy))
+                                    .scaledFont(26, weight: .heavy)
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -70,9 +70,9 @@ struct PlayersView: View {
                             )) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Whitelist an")
-                                        .font(.system(size: 16))
+                                        .scaledFont(16)
                                     Text("Nur eingetragene Spieler können joinen")
-                                        .font(.system(size: 12))
+                                        .scaledFont(12)
                                         .foregroundStyle(Brand.muted)
                                 }
                             }
@@ -110,7 +110,7 @@ struct PlayersView: View {
                        action: String?, label: String) -> some View {
         SectionTitle(title) {
             Text("\(names.count)")
-                .font(.system(size: 15))
+                .scaledFont(15)
                 .foregroundStyle(Brand.muted)
         }
         CardBox(padding: EdgeInsets()) {
@@ -118,7 +118,7 @@ struct PlayersView: View {
                 if names.isEmpty {
                     HStack {
                         Text("Niemand")
-                            .font(.system(size: 16))
+                            .scaledFont(16)
                             .foregroundStyle(Brand.muted)
                         Spacer()
                     }
@@ -132,7 +132,7 @@ struct PlayersView: View {
                                 .foregroundStyle(Brand.text)
                                 .frame(width: 24)
                             Text(n)
-                                .font(.system(size: 16))
+                                .scaledFont(16)
                                 .foregroundStyle(Brand.text)
                             Spacer()
                             if can, let action {
@@ -140,8 +140,7 @@ struct PlayersView: View {
                                     Task { await act(action, n) }
                                 } label: {
                                     Text(label)
-                                        .font(.system(size: 13,
-                                                      weight: .medium))
+                                        .scaledFont(13, weight: .medium)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 7)
                                 }
@@ -245,7 +244,7 @@ struct SchedulesView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Was der Server automatisch macht.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
                     Button {
                         Task { await create() }
@@ -325,10 +324,10 @@ struct SchedulesView: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text((x["name"] as? String) ?? "")
-                        .font(.system(size: 16))
+                        .scaledFont(16)
                         .foregroundStyle(Brand.text)
                     Text(sub)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer()
@@ -453,7 +452,7 @@ struct PropertiesView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     Text("Gelten nach einem Neustart.")
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(Brand.muted)
                     CardBox {
                         VStack(alignment: .leading, spacing: 12) {
@@ -505,10 +504,10 @@ struct PropertiesView: View {
                 set: { values[key] = $0 ? "true" : "false" }
             )) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(label).font(.system(size: 16))
+                    Text(label).scaledFont(16)
                     if !help.isEmpty {
                         Text(help)
-                            .font(.system(size: 12))
+                            .scaledFont(12)
                             .foregroundStyle(Brand.muted)
                     }
                 }
@@ -517,7 +516,7 @@ struct PropertiesView: View {
         case "select":
             VStack(alignment: .leading, spacing: 4) {
                 Text(label)
-                    .font(.system(size: 12))
+                    .scaledFont(12)
                     .foregroundStyle(Brand.muted)
                 Picker(label, selection: Binding(
                     get: { values[key] ?? "" },
@@ -533,7 +532,7 @@ struct PropertiesView: View {
         default:
             VStack(alignment: .leading, spacing: 4) {
                 Text(help.isEmpty ? label : "\(label) · \(help)")
-                    .font(.system(size: 12))
+                    .scaledFont(12)
                     .foregroundStyle(Brand.muted)
                 TextField(label, text: Binding(
                     get: { values[key] ?? "" },
@@ -556,7 +555,7 @@ struct PropertiesView: View {
             var map: [String: String] = [:]
             for f in fields {
                 if let k = f["key"] as? String {
-                    map[k] = "\(f["value"] ?? "")"
+                    map[k] = "\(jsonStr(f["value"]))"
                 }
             }
             values = map
@@ -608,17 +607,17 @@ struct VersionView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
                     if let n = router.serverNames[serverId] {
-                        Text(n).font(.system(size: 14))
+                        Text(n).scaledFont(14)
                             .foregroundStyle(Brand.muted)
                     }
                     if let variable = d["variable"] as? [String: Any] {
                         CardBox {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("\(variable["name"] ?? "")")
-                                    .font(.system(size: 12))
+                                Text("\(jsonStr(variable["name"]))")
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 Text("\(variable["value"] ?? "–")")
-                                    .font(.system(size: 22, weight: .heavy))
+                                    .scaledFont(22, weight: .heavy)
                                 Button {
                                     Task { await changeVersion() }
                                 } label: {
@@ -630,7 +629,7 @@ struct VersionView: View {
                                 .tint(Brand.accent)
                                 .padding(.top, 4)
                                 Text("Der Server installiert die Version und startet neu, Welten bleiben. Sicherheitshalber vorher ein Backup machen.")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                             }
                         }
@@ -640,10 +639,10 @@ struct VersionView: View {
                         CardBox {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("Spiel")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                                 Text("\(d["game"] ?? "–")")
-                                    .font(.system(size: 22, weight: .heavy))
+                                    .scaledFont(22, weight: .heavy)
                                 Button {
                                     Task { await changeGame() }
                                 } label: {
@@ -654,7 +653,7 @@ struct VersionView: View {
                                 .buttonStyle(.bordered)
                                 .padding(.top, 4)
                                 Text("Das neue Spiel wird frisch installiert. Dateien vom alten Spiel bleiben, also vorher Backup machen und aufräumen.")
-                                    .font(.system(size: 12))
+                                    .scaledFont(12)
                                     .foregroundStyle(Brand.muted)
                             }
                         }
@@ -691,7 +690,7 @@ struct VersionView: View {
     private func changeVersion() async {
         let variable = d["variable"] as? [String: Any]
         let versions = ((d["versions"] as? [String]) ?? [])
-        let current = "\(variable?["value"] ?? "")"
+        let current = "\(jsonStr(variable?["value"]))"
         var opts: [String: String] = [:]
         if !current.isEmpty && !versions.contains(current) {
             opts[current] = current
@@ -725,10 +724,10 @@ struct VersionView: View {
 
     private func changeGame() async {
         let games = (d["games"] as? [[String: Any]]) ?? []
-        let currentGame = "\(d["game"] ?? "")"
+        let currentGame = "\(jsonStr(d["game"]))"
         var opts: [String: String] = [:]
         for g in games {
-            let name = "\(g["name"] ?? "")"
+            let name = "\(jsonStr(g["name"]))"
             if name != currentGame, let gid = g["id"] {
                 opts["\(gid)"] = name
             }

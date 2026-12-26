@@ -28,12 +28,12 @@ struct OverviewView: View {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Übersicht")
-                                .font(.system(size: 32, weight: .heavy))
+                                .scaledFont(32, weight: .heavy)
                                 .foregroundStyle(Brand.text)
                             let greeting = (data["greeting"] as? String) ?? ""
                             if !greeting.isEmpty {
                                 Text(greeting)
-                                    .font(.system(size: 16))
+                                    .scaledFont(16)
                                     .foregroundStyle(Brand.muted)
                             }
                         }
@@ -41,7 +41,7 @@ struct OverviewView: View {
                         NavigationLink(value: Route.notifications) {
                             ZStack(alignment: .topTrailing) {
                                 Image(systemName: "bell")
-                                    .font(.system(size: 17))
+                                    .scaledFont(17)
                                     .foregroundStyle(Brand.text)
                                     .frame(width: 40, height: 40)
                                     .background(Brand.cardAlt, in: Circle())
@@ -72,17 +72,17 @@ struct OverviewView: View {
                         CardBox {
                             HStack(spacing: 12) {
                                 Image(systemName: "checkmark")
-                                    .font(.system(size: 14, weight: .bold))
+                                    .scaledFont(14, weight: .bold)
                                     .foregroundStyle(Brand.success)
                                     .frame(width: 34, height: 34)
                                     .background(Brand.success.opacity(0.15),
                                                 in: Circle())
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Alles in Ordnung")
-                                        .font(.system(size: 14, weight: .bold))
+                                        .scaledFont(14, weight: .bold)
                                         .foregroundStyle(Brand.text)
                                     Text("Keine offenen Punkte.")
-                                        .font(.system(size: 12))
+                                        .scaledFont(12)
                                         .foregroundStyle(Brand.muted)
                                 }
                                 Spacer()
@@ -96,10 +96,10 @@ struct OverviewView: View {
                        !monthly.isEmpty {
                         CardBox {
                             Text("Monatlich")
-                                .font(.system(size: 14, weight: .medium))
+                                .scaledFont(14, weight: .medium)
                                 .foregroundStyle(Brand.muted)
                             Text(monthly)
-                                .font(.system(size: 24, weight: .heavy))
+                                .scaledFont(24, weight: .heavy)
                                 .foregroundStyle(Brand.text)
                                 .padding(.top, 4)
                         }
@@ -113,12 +113,11 @@ struct OverviewView: View {
                             CardBox {
                                 HStack(spacing: 14) {
                                     Image(systemName: "newspaper")
-                                        .font(.system(size: 22))
+                                        .scaledFont(22)
                                         .foregroundStyle(Brand.text)
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(news["title"] as? String ?? "")
-                                            .font(.system(size: 16,
-                                                          weight: .semibold))
+                                            .scaledFont(16, weight: .semibold)
                                             .foregroundStyle(Brand.text)
                                             .fixedSize(horizontal: false,
                                                        vertical: true)
@@ -134,7 +133,7 @@ struct OverviewView: View {
                                             .joined(separator: " · ")
                                         if !sub.isEmpty {
                                             Text(sub)
-                                                .font(.system(size: 12))
+                                                .scaledFont(12)
                                                 .foregroundStyle(Brand.muted)
                                         }
                                     }
@@ -168,7 +167,7 @@ struct OverviewView: View {
                     } else {
                         CardBox {
                             Text("Du hast noch keinen Server. Bestell dir deinen ersten!")
-                                .font(.system(size: 14))
+                                .scaledFont(14)
                                 .foregroundStyle(Brand.muted)
                         }
                         .padding(.top, 16)
@@ -206,23 +205,23 @@ struct OverviewView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     Image(systemName: "star.fill")
-                        .font(.system(size: 15))
+                        .scaledFont(15)
                         .foregroundStyle(Brand.info)
                         .frame(width: 34, height: 34)
                         .background(Brand.info.opacity(0.15), in: Circle())
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Erste Schritte")
-                            .font(.system(size: 14, weight: .bold))
+                            .scaledFont(14, weight: .bold)
                             .foregroundStyle(Brand.text)
                         Text("\(done) von \(total) erledigt")
-                            .font(.system(size: 12))
+                            .scaledFont(12)
                             .foregroundStyle(Brand.muted)
                     }
                     Spacer()
                     Button("Ausblenden") {
                         Task { await hideWelcome() }
                     }
-                    .font(.system(size: 13, weight: .medium))
+                    .scaledFont(13, weight: .medium)
                     .buttonStyle(.bordered)
                     .tint(Brand.cardAlt)
                     .foregroundStyle(Brand.text)
@@ -243,7 +242,7 @@ struct OverviewView: View {
                                 .foregroundStyle(isDone ? Brand.success
                                                  : Brand.muted)
                             Text(st["label"] as? String ?? "")
-                                .font(.system(size: 14, weight: .semibold))
+                                .scaledFont(14, weight: .semibold)
                                 .strikethrough(isDone)
                                 .foregroundStyle(isDone ? Brand.muted
                                                  : Brand.text)
@@ -301,17 +300,17 @@ struct OverviewView: View {
                     Image(systemName: worst == "error" ? "exclamationmark.circle"
                           : worst == "warning" ? "exclamationmark.triangle"
                           : "info.circle")
-                        .font(.system(size: 17))
+                        .scaledFont(17)
                         .foregroundStyle(tint)
                         .frame(width: 34, height: 34)
                         .background(tint.opacity(0.15), in: Circle())
                     VStack(alignment: .leading, spacing: 2) {
                         Text(hints.count == 1 ? "1 Hinweis"
                              : "\(hints.count) Hinweise")
-                            .font(.system(size: 14, weight: .bold))
+                            .scaledFont(14, weight: .bold)
                             .foregroundStyle(Brand.text)
                         Text("Bitte prüfe die folgenden Punkte.")
-                            .font(.system(size: 12))
+                            .scaledFont(12)
                             .foregroundStyle(Brand.muted)
                     }
                     Spacer()
@@ -330,7 +329,7 @@ struct OverviewView: View {
                                                  : lvl == "warning"
                                                     ? Brand.warning : Brand.info)
                             Text(h["text"] as? String ?? "")
-                                .font(.system(size: 16, weight: .semibold))
+                                .scaledFont(16, weight: .semibold)
                                 .foregroundStyle(Brand.text)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 4)
@@ -380,15 +379,15 @@ struct OverviewView: View {
 
         return HStack(spacing: 16) {
             Image(systemName: "server.rack")
-                .font(.system(size: 22))
+                .scaledFont(22)
                 .foregroundStyle(Brand.text)
             VStack(alignment: .leading, spacing: 4) {
                 Text(s["name"] as? String ?? "")
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(16, weight: .semibold)
                     .foregroundStyle(Brand.text)
                 if !meta.isEmpty {
                     Text(meta)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(Brand.muted)
                 }
                 statePill(for: s)

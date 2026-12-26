@@ -48,7 +48,7 @@ struct ServerDetailView: View {
                 } else if server != nil {
                     // Name + Status + Spiel/Standort
                     Text((s["name"] as? String) ?? name)
-                        .font(.system(size: 28, weight: .heavy))
+                        .scaledFont(28, weight: .heavy)
                         .padding(.top, 2)
                     HStack(spacing: 8) {
                         StatePill(state: stateKey)
@@ -97,7 +97,7 @@ struct ServerDetailView: View {
                             } else {
                                 NavRow(icon: "rectangle.portrait.and.arrow.right",
                                        title: "Server verlassen",
-                                       subtitle: "Gehört \(s["owner_name"] as? String ?? "")",
+                                       subtitle: "Gehört \(jsonStr(s["owner_name"] as? String))",
                                        danger: true) {
                                     Task { await leave() }
                                 }
@@ -297,7 +297,7 @@ struct ServerDetailView: View {
                         .font(.caption2)
                         .foregroundStyle(Brand.muted)
                     Text("\(players["online"] ?? 0) / \(players["max"] ?? 0)")
-                        .font(.system(size: 26, weight: .heavy))
+                        .scaledFont(26, weight: .heavy)
                     if let names = players["names"] as? [String], !names.isEmpty {
                         Text(names.joined(separator: ", "))
                             .font(.caption2)
@@ -451,12 +451,12 @@ struct ServerDetailView: View {
         }
         if (can["backups"] as? Bool) == true {
             NavRowLink(icon: "archivebox", title: "Backups",
-                       subtitle: "bis zu \(s["backups_limit"] ?? "")",
+                       subtitle: "bis zu \(jsonStr(s["backups_limit"]))",
                        value: Route.sub(.backups, serverId: serverId))
         }
         if (can["databases"] as? Bool) == true {
             NavRowLink(icon: "cylinder.split.1x2", title: "Datenbanken",
-                       subtitle: "bis zu \(s["databases_limit"] ?? "")",
+                       subtitle: "bis zu \(jsonStr(s["databases_limit"]))",
                        value: Route.sub(.databases, serverId: serverId))
         }
         if !panelUrl.isEmpty && (can["panel"] as? Bool) == true {
