@@ -3,7 +3,7 @@
 (() => {
     'use strict';
 
-    const VERSION = '2.0';
+    const VERSION = '2.0.1';
     const DEFAULT_API = 'https://yourhoster.at/api/v1/app';
     const API = (() => { try { return localStorage.getItem('yh-api') || DEFAULT_API; } catch { return DEFAULT_API; } })();
     const WEB = API.replace(/\/api\/v1\/app\/?$/, '');

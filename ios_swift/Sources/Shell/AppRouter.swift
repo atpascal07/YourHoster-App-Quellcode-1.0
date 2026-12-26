@@ -19,6 +19,7 @@ enum Route: Hashable {
     case changePlan(String)
     case address
     case tokens
+    case push
     case ideas
     case team
     case teamTickets

@@ -66,6 +66,7 @@ struct AccountTabView: View {
                     case .address: AddressView()
                     case .security: SecurityView()
                     case .tokens: TokensView()
+                    case .push: PushView()
                     case .ideas: IdeasView()
                     case .notifications: NotificationsView()
                     case .changelog: ChangelogView()

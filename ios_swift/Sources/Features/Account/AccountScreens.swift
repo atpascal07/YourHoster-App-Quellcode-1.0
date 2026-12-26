@@ -231,6 +231,10 @@ struct AccountView: View {
                                     : "Zwei-Faktor ist aus") {
                                 router.pushAccount(.security)
                             }
+                            navRow("bell.badge", "Push-Mitteilungen",
+                                   "Server, Tickets und Zahlungen aufs iPhone") {
+                                router.pushAccount(.push)
+                            }
                             navRow("chevron.left.forwardslash.chevron.right",
                                    "API-Zugänge & Geräte",
                                    "Wer auf dein Konto zugreift") {
