@@ -23,9 +23,6 @@ targets:
     platform: iOS
     sources:
       - path: Sources
-      - path: Firebase/GoogleService-Info.plist
-        buildPhase: resources
-        optional: true   # fehlt sie, baut die App trotzdem (dann ohne Push)
     dependencies:
       - package: Firebase
         product: FirebaseCore

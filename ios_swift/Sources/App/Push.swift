@@ -13,10 +13,17 @@ import FirebaseMessaging
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
-            FirebaseApp.configure()
-            Messaging.messaging().delegate = self
+        // Firebase-Projekt „yourhoster-36510“ (Werte aus GoogleService-Info.plist; nicht geheim,
+        // stehen in jeder App). Direkt im Code, damit der Build keine Extra-Datei braucht.
+        if FirebaseApp.app() == nil {
+            let o = FirebaseOptions(googleAppID: "1:387403900972:ios:5e34c64978c33dc6590989", gcmSenderID: "387403900972")
+            o.apiKey = "AIzaSyA2QEdhZBxdosFh1k-lt2qrUJtB61XI4hk"
+            o.projectID = "yourhoster-36510"
+            o.bundleID = Bundle.main.bundleIdentifier ?? "at.yourhoster.app"
+            o.storageBucket = "yourhoster-36510.firebasestorage.app"
+            FirebaseApp.configure(options: o)
         }
+        Messaging.messaging().delegate = self
         UNUserNotificationCenter.current().delegate = self
         return true
     }

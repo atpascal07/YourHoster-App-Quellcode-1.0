@@ -11,6 +11,5 @@ keystore.properties
 *.p12
 *.mobileprovision
 google-services.json
-GoogleService-Info.plist
 .DS_Store
 test/shots/
