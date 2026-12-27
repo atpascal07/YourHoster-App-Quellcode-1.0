@@ -98,6 +98,20 @@ struct LoginView: View {
                             || (session.twoFactorPending && code.isEmpty))
                     }
 
+                    VStack(spacing: 10) {
+                        HStack {
+                            Rectangle().fill(Color(.separator)).frame(height: 1)
+                            Text("oder").font(.footnote).foregroundStyle(.secondary)
+                            Rectangle().fill(Color(.separator)).frame(height: 1)
+                        }
+                        ssoButton("google", "Mit Google anmelden", system: "g.circle.fill")
+                        ssoButton("discord", "Mit Discord anmelden", system: "message.circle.fill")
+                        ssoButton("apple", "Mit Apple anmelden", system: "apple.logo")
+                        Text("Öffnet kurz den Browser, danach geht es zurück in die App.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
                     HStack(spacing: 24) {
                         Button("Passwort vergessen?") {
                             openWeb("/forgot-password")
@@ -133,6 +147,20 @@ struct LoginView: View {
             password = ""
             code = ""
         }
+    }
+
+    private func ssoButton(_ provider: String, _ title: String, system: String) -> some View {
+        Button {
+            Task { _ = await session.loginWithBrowser(provider: provider) }
+        } label: {
+            Label(title, systemImage: system)
+                .fontWeight(.semibold)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 48)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
+        .disabled(session.loading)
     }
 
     private func openWeb(_ path: String) {

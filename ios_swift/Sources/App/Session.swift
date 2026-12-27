@@ -77,15 +77,8 @@ final class Session: ObservableObject {
                 error = "Ungültige Antwort des Panels."
                 return false
             }
-            KeychainStore.writeToken(token)
-            api.token = token
-            if let raw = res.data["user"] as? [String: Any] {
-                user = User(json: raw)
-            } else {
-                user = nil
-            }
             loading = false
-            status = .authenticated
+            completeLogin(token: token, userJson: res.data["user"] as? [String: Any])
             return true
         } catch let e as ApiError {
             // Manche Fehlerwege liefern two_factor im Fehler-Body (wie Alt-App).
@@ -103,6 +96,14 @@ final class Session: ObservableObject {
             self.error = "Etwas ist schiefgelaufen."
             return false
         }
+    }
+
+    /// Token speichern und in die App wechseln (Passwort- und Browser-Anmeldung)
+    func completeLogin(token: String, userJson: [String: Any]?) {
+        KeychainStore.writeToken(token)
+        api.token = token
+        user = userJson.flatMap { User(json: $0) }
+        status = .authenticated
     }
 
     /// Abmeldung (bewusst) – `POST /logout`, dann Login-Screen.

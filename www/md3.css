@@ -1,0 +1,314 @@
+/*
+ * Android look: Material Design 3 (m3.material.io, Android UI gallery).
+ * Dark colour scheme from the Your Hoster blue (#3D6BFF), Roboto type scale,
+ * navigation bar with active indicator, filled text fields, snackbars, M3 dialogs and sheets.
+ * Everything is scoped to html.md3, so the iPhone look stays untouched.
+ */
+html.md3 {
+    /* colour roles (dark scheme, seed #3D6BFF) */
+    --md-primary: #b5c4ff;
+    --md-on-primary: #00297a;
+    --md-primary-container: #23439f;
+    --md-on-primary-container: #dce1ff;
+    --md-secondary-container: #3e4559;
+    --md-on-secondary-container: #dde1f9;
+    --md-tertiary: #e3bada;
+    --md-error: #ffb4ab;
+    --md-on-error: #690005;
+    --md-error-container: #93000a;
+    --md-on-error-container: #ffdad6;
+    --md-surface: #111318;
+    --md-surface-lowest: #0c0e13;
+    --md-surface-low: #191b20;
+    --md-surface-container: #1d2025;
+    --md-surface-high: #282a2f;
+    --md-surface-highest: #33353a;
+    --md-on-surface: #e2e2e9;
+    --md-on-surface-variant: #c5c6d0;
+    --md-outline: #8f909a;
+    --md-outline-variant: #44474f;
+    --md-inverse-surface: #e2e2e9;
+    --md-inverse-on-surface: #2e3036;
+    --md-inverse-primary: #3d5bc0;
+    --md-success: #6fdca1;
+    --md-warning: #f3c06b;
+    --md-font: Roboto, "Roboto Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    /* app tokens mapped onto the roles */
+    --bg: var(--md-surface);
+    --card: var(--md-surface-container);
+    --card-2: var(--md-surface-high);
+    --line: var(--md-outline-variant);
+    --text: var(--md-on-surface);
+    --muted: var(--md-on-surface-variant);
+    --accent: var(--md-primary);
+    --accent-text: var(--md-primary);
+    --ok: var(--md-success);
+    --warn: var(--md-warning);
+    --err: var(--md-error);
+    --info: var(--md-primary);
+    --radius: 12px;
+
+    --ion-color-primary: #b5c4ff;
+    --ion-color-primary-rgb: 181, 196, 255;
+    --ion-color-primary-contrast: #00297a;
+    --ion-color-primary-contrast-rgb: 0, 41, 122;
+    --ion-color-primary-shade: #9fadE0;
+    --ion-color-primary-tint: #bccaff;
+    --ion-color-danger: #ffb4ab;
+    --ion-color-danger-rgb: 255, 180, 171;
+    --ion-color-danger-contrast: #690005;
+    --ion-color-danger-contrast-rgb: 105, 0, 5;
+    --ion-background-color: #111318;
+    --ion-background-color-rgb: 17, 19, 24;
+    --ion-text-color: #e2e2e9;
+    --ion-text-color-rgb: 226, 226, 233;
+    --ion-item-border-color: var(--md-outline-variant);
+    --ion-border-color: var(--md-outline-variant);
+    --ion-font-family: var(--md-font);
+    --ion-overlay-background: var(--md-surface-high);
+}
+
+html.md3 .yh-content { --padding-start: 16px; --padding-end: 16px; }
+@media (min-width: 700px) { html.md3 .yh-content { --padding-start: max(24px, calc((100% - 720px) / 2)); --padding-end: max(24px, calc((100% - 720px) / 2)); } }
+html.md3 body { font: 400 16px/24px var(--md-font); letter-spacing: .5px; }
+html.md3 a { color: var(--md-primary); }
+
+/* ---------- type scale ---------- */
+html.md3 h1.title { font: 400 32px/40px var(--md-font); letter-spacing: 0; margin: 8px 4px 4px; font-stretch: normal; }
+html.md3 .subtitle { font: 400 14px/20px var(--md-font); letter-spacing: .25px; color: var(--md-on-surface-variant); margin: 0 4px 20px; }
+html.md3 h2.section { font: 500 14px/20px var(--md-font); letter-spacing: .1px; color: var(--md-primary); margin: 24px 4px 8px; }
+html.md3 h2.section a { font: 500 14px/20px var(--md-font); }
+html.md3 .card-label { font: 500 12px/16px var(--md-font); letter-spacing: .5px; color: var(--md-on-surface-variant); }
+html.md3 .big { font: 400 36px/44px var(--md-font); letter-spacing: 0; }
+html.md3 .mid { font: 400 24px/32px var(--md-font); }
+html.md3 .meter .mv, html.md3 .hint-head b, html.md3 .sheet h3, html.md3 .prose h1, html.md3 .prose h2, html.md3 .prose h3 { font-family: var(--md-font); font-weight: 400; }
+html.md3 .sheet h3 { font-size: 24px; line-height: 32px; }
+html.md3 .small { font-size: 12px; line-height: 16px; letter-spacing: .4px; }
+
+/* ---------- top app bar ---------- */
+html.md3 ion-header.yh-header ion-toolbar { --min-height: 64px; --background: var(--md-surface); --border-width: 0; padding: 4px 4px 0; }
+html.md3 ion-header.yh-header { box-shadow: none; }
+html.md3 ion-header.yh-header::after { display: none; }
+html.md3 ion-button.yh-back {
+    --color: var(--md-on-surface);
+    --border-radius: 50%;
+    --padding-start: 0; --padding-end: 0; --padding-top: 0; --padding-bottom: 0;
+    --background-activated: rgba(226, 226, 233, .12);
+    --ripple-color: rgba(226, 226, 233, .2);
+    width: 48px; height: 48px; margin: 0 0 0 4px;
+}
+html.md3 ion-button.yh-back .ic { font-size: 24px; }
+html.md3 ion-button.round {
+    --border-radius: 50%;
+    border-radius: 50%;
+    overflow: hidden;
+    --background: var(--md-surface-high);
+    --background-activated: var(--md-surface-highest);
+    --color: var(--md-on-surface-variant);
+    --ripple-color: rgba(226, 226, 233, .16);
+    width: 48px; height: 48px; min-height: 48px;
+}
+html.md3 ion-button.round .ic { font-size: 24px; }
+html.md3 .round .dot { background: var(--md-error); box-shadow: 0 0 0 2px var(--md-surface-high); width: 8px; height: 8px; top: 10px; right: 11px; }
+
+/* ---------- cards & lists ---------- */
+html.md3 .card, html.md3 ion-card.card, html.md3 ion-list.card { background: var(--md-surface-container); --background: var(--md-surface-container); border-radius: 12px; }
+html.md3 .card, html.md3 ion-card.card { padding: 16px; }
+html.md3 .card.note { border: 1px solid var(--md-outline-variant); background: transparent; --background: transparent; color: var(--md-on-surface-variant); font-size: 14px; line-height: 20px; }
+html.md3 ion-item.row {
+    --min-height: 56px; --padding-start: 16px; --padding-end: 16px;
+    --background-activated: rgba(226, 226, 233, .1);
+    --background-focused: rgba(226, 226, 233, .1);
+    --ripple-color: rgba(226, 226, 233, .12);
+    --border-color: var(--md-outline-variant);
+}
+html.md3 ion-item.row .ri { color: var(--md-on-surface-variant); font-size: 24px; margin-right: 16px; }
+html.md3 ion-item.row .rt { font: 400 16px/24px var(--md-font); letter-spacing: .5px; color: var(--md-on-surface); }
+html.md3 ion-item.row .rs { font: 400 14px/20px var(--md-font); letter-spacing: .25px; color: var(--md-on-surface-variant); margin-top: 0; }
+html.md3 ion-item.row .rv { font: 500 12px/16px var(--md-font); letter-spacing: .5px; color: var(--md-on-surface-variant); }
+html.md3 ion-item.row .chev { color: var(--md-on-surface-variant); font-size: 24px; }
+html.md3 .row.link .rt, html.md3 .row.link .ri { color: var(--md-primary); }
+html.md3 .row.danger .rt, html.md3 .row.danger .ri, html.md3 .row.err .rt, html.md3 .row.err .ri { color: var(--md-error); }
+html.md3 .row.warn .rt, html.md3 .row.warn .ri { color: var(--md-warning); }
+html.md3 .srv-icon { border-radius: 12px; background: var(--md-secondary-container); color: var(--md-on-secondary-container); width: 40px; height: 40px; font-size: 24px; }
+
+html.md3 .hint-badge { width: 56px; height: 56px; border-radius: 16px; font-size: 28px; }
+html.md3 .hint-badge.err { background: var(--md-error-container); color: var(--md-on-error-container); }
+html.md3 .hint-badge.ok { background: rgba(111, 220, 161, .16); color: var(--md-success); }
+html.md3 .hint-badge.info { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+html.md3 .hint-head { border-bottom-color: var(--md-outline-variant); }
+
+/* server state, power, meters */
+html.md3 .state { font: 500 12px/16px var(--md-font); letter-spacing: .5px; }
+html.md3 .state.running i { box-shadow: none; }
+html.md3 .power { gap: 8px; }
+html.md3 .power button {
+    border-radius: 16px; background: var(--md-surface-container); padding: 16px 8px 12px;
+    font: 500 14px/20px var(--md-font); letter-spacing: .1px; color: var(--md-on-surface);
+    position: relative; overflow: hidden;
+}
+html.md3 .power button::after { content: ""; position: absolute; inset: 0; background: var(--md-on-surface); opacity: 0; transition: opacity .15s; }
+html.md3 .power button:active::after { opacity: .12; }
+html.md3 .power button:active { transform: none; }
+html.md3 .power button:disabled { opacity: .38; }
+html.md3 .meter { border-radius: 12px; background: var(--md-surface-container); padding: 16px; }
+html.md3 .meter .ml { font: 500 12px/16px var(--md-font); letter-spacing: .5px; color: var(--md-on-surface-variant); }
+html.md3 .meter .mv { font-size: 22px; line-height: 28px; }
+html.md3 .bar, html.md3 .wbar { height: 4px; border-radius: 2px; background: var(--md-secondary-container); }
+html.md3 .bar ion-progress-bar, html.md3 .wbar ion-progress-bar { --track-background: var(--md-secondary-container); --progress-background: var(--md-primary); height: 4px; border-radius: 2px; }
+html.md3 .bar.hot ion-progress-bar { --progress-background: var(--md-warning); }
+
+/* ---------- buttons ---------- */
+html.md3 ion-button.btn {
+    --background: var(--md-primary);
+    --background-activated: var(--md-primary);
+    --background-focused: var(--md-primary);
+    --color: var(--md-on-primary);
+    --border-radius: 20px;
+    --ripple-color: rgba(0, 41, 122, .25);
+    --padding-top: 10px; --padding-bottom: 10px; --padding-start: 24px; --padding-end: 24px;
+    min-height: 40px;
+    font: 500 14px/20px var(--md-font);
+    letter-spacing: .1px;
+}
+html.md3 ion-button.btn.ghost { --background: var(--md-secondary-container); --background-activated: var(--md-secondary-container); --background-focused: var(--md-secondary-container); --color: var(--md-on-secondary-container); --ripple-color: rgba(221, 225, 249, .16); }
+html.md3 ion-button.btn.danger { --background: var(--md-error-container); --background-activated: var(--md-error-container); --background-focused: var(--md-error-container); --color: var(--md-on-error-container); --ripple-color: rgba(255, 218, 214, .16); }
+html.md3 ion-button.btn:disabled, html.md3 ion-button.btn[disabled] { opacity: 1; --background: rgba(226, 226, 233, .12); --color: rgba(226, 226, 233, .38); }
+html.md3 .btn-row { gap: 8px; }
+html.md3 .error-text { color: var(--md-error); font: 400 12px/16px var(--md-font); letter-spacing: .4px; margin: 4px 16px 8px; }
+
+/* ---------- filled text fields ---------- */
+html.md3 .field > span { font: 400 12px/16px var(--md-font); letter-spacing: .4px; color: var(--md-on-surface-variant); margin: 0 16px 6px; }
+html.md3 ion-input.input, html.md3 ion-textarea.input, html.md3 ion-select.input-sel {
+    --background: var(--md-surface-highest);
+    --color: var(--md-on-surface);
+    --placeholder-color: var(--md-on-surface-variant);
+    --border-radius: 4px 4px 0 0;
+    --border-color: var(--md-on-surface-variant);
+    --border-width: 0 0 1px 0;
+    --highlight-color-focus: var(--md-primary);
+    --highlight-color-invalid: var(--md-error);
+    --padding-start: 16px; --padding-end: 16px;
+    font: 400 16px/24px var(--md-font);
+    letter-spacing: .5px;
+}
+html.md3 ion-input.input.input-fill-solid, html.md3 ion-textarea.input, html.md3 ion-select.input-sel { --background: var(--md-surface-highest); --border-radius: 4px 4px 0 0; min-height: 56px; }
+html.md3 ion-textarea.input { background: var(--md-surface-highest); border-radius: 4px 4px 0 0; border-bottom: 1px solid var(--md-on-surface-variant); }
+html.md3 ion-textarea.input.has-focus { border-bottom: 2px solid var(--md-primary); }
+html.md3 ion-input.input::part(container), html.md3 ion-select.input-sel::part(container) { border-radius: 4px 4px 0 0; }
+html.md3 ion-input.input:not(.input-fill-solid), html.md3 ion-select.input-sel { border-bottom: 1px solid var(--md-on-surface-variant); border-radius: 4px 4px 0 0; }
+
+/* checkbox, switch (M3: 52 × 32 track, thumb grows when on) */
+html.md3 ion-checkbox { --ion-color-primary: var(--md-primary); --checkmark-color: var(--md-on-primary); --border-color: var(--md-on-surface-variant); --border-radius: 2px; --size: 18px; }
+html.md3 ion-toggle {
+    --track-background: var(--md-surface-highest);
+    --track-background-checked: var(--md-primary);
+    --handle-background: var(--md-outline);
+    --handle-background-checked: var(--md-on-primary);
+    --handle-width: 16px; --handle-height: 16px; --handle-max-height: 16px; --handle-spacing: 8px;
+    --handle-box-shadow: none;
+    padding: 4px 0;
+}
+html.md3 ion-toggle::part(track) { width: 52px; height: 32px; border-radius: 16px; border: 2px solid var(--md-outline); box-sizing: border-box; }
+html.md3 ion-toggle.toggle-checked::part(track) { border-color: var(--md-primary); }
+html.md3 ion-toggle.toggle-checked { --handle-width: 24px; --handle-height: 24px; --handle-max-height: 24px; --handle-spacing: 2px; }
+
+/* chips, pills, segmented buttons */
+html.md3 .pill, html.md3 ion-badge { border-radius: 8px; font: 500 12px/16px var(--md-font); letter-spacing: .5px; padding: 4px 8px; }
+html.md3 .pill.info { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+html.md3 .chip span, html.md3 .chip-btn { border-radius: 8px; border: 1px solid var(--md-outline); padding: 6px 16px; font: 500 14px/20px var(--md-font); letter-spacing: .1px; }
+html.md3 .chip input:checked + span, html.md3 .chip-btn.on, html.md3 .chip-btn:active { background: var(--md-secondary-container); border-color: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+html.md3 .vote { border-radius: 12px; border-color: var(--md-outline-variant); }
+html.md3 .vote.on { background: var(--md-secondary-container); border-color: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+html.md3 ion-segment.yh-seg { --background: transparent; border: 1px solid var(--md-outline); border-radius: 20px; padding: 0; overflow: hidden; }
+html.md3 ion-segment.yh-seg ion-segment-button {
+    --color: var(--md-on-surface); --color-checked: var(--md-on-secondary-container);
+    --background-checked: var(--md-secondary-container); --indicator-color: transparent;
+    border-radius: 0; min-height: 40px; margin: 0; border-left: 1px solid var(--md-outline);
+    font: 500 14px/20px var(--md-font); letter-spacing: .1px;
+}
+html.md3 ion-segment.yh-seg ion-segment-button:first-child { border-left: 0; }
+
+/* ---------- navigation bar ---------- */
+html.md3 ion-tab-bar.tabbar {
+    left: 0; right: 0; bottom: 0; max-width: none; margin: 0;
+    padding: 12px 0 calc(var(--safe-bottom) + 16px);
+    border-radius: 0; box-shadow: none;
+    background: var(--md-surface-container);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html.md3 ion-tab-bar.tabbar ion-tab-button {
+    border-radius: 0; min-height: 56px; --padding-top: 0; --padding-bottom: 0;
+    --color: var(--md-on-surface-variant); --color-selected: var(--md-on-surface);
+    --ripple-color: transparent;
+    font: 500 12px/16px var(--md-font); letter-spacing: .5px;
+}
+html.md3 ion-tab-bar.tabbar ion-tab-button.tab-selected { background: transparent; color: var(--md-on-surface); }
+html.md3 ion-tab-bar.tabbar .ind {
+    display: grid; place-items: center; width: 64px; height: 32px; border-radius: 16px; margin: 0 auto 4px;
+    transition: background-color .2s cubic-bezier(.2, 0, 0, 1);
+}
+html.md3 ion-tab-bar.tabbar .ind .ic { grid-area: 1 / 1; font-size: 24px; width: 24px; height: 24px; }
+html.md3 ion-tab-bar.tabbar .ind .on { display: none; }
+html.md3 ion-tab-bar.tabbar ion-tab-button:active .ind { background: rgba(226, 226, 233, .1); }
+html.md3 ion-tab-bar.tabbar ion-tab-button.tab-selected .ind { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+html.md3 ion-tab-bar.tabbar ion-tab-button.tab-selected .ind .on { display: block; }
+html.md3 ion-tab-bar.tabbar ion-tab-button.tab-selected .ind .off { display: none; }
+html.md3 ion-tab-bar.tabbar ion-tab-button.tab-selected .lbl { font-weight: 700; }
+html.md3 .screen > ion-content { --padding-bottom: calc(var(--safe-bottom) + 104px); }
+html.md3 .desktop ion-tab-bar.tabbar ion-tab-button:hover { background: transparent; }
+html.md3 .desktop ion-tab-bar.tabbar ion-tab-button:hover .ind { background: rgba(226, 226, 233, .08); }
+
+/* ---------- snackbar, sheets, dialogs ---------- */
+html.md3 ion-toast.yh-toast {
+    --background: var(--md-inverse-surface);
+    --color: var(--md-inverse-on-surface);
+    --border-radius: 4px;
+    --box-shadow: 0 3px 5px rgba(0, 0, 0, .3), 0 6px 14px rgba(0, 0, 0, .25);
+    --button-color: var(--md-inverse-primary);
+    --font-size: 14px;
+    --start: 16px; --end: 16px;
+    font-family: var(--md-font);
+    letter-spacing: .25px;
+}
+html.md3 ion-toast.yh-toast.err { --background: var(--md-error-container); --color: var(--md-on-error-container); }
+html.md3 ion-modal.yh-sheet { --border-radius: 28px 28px 0 0; --background: var(--md-surface-low); --box-shadow: 0 -2px 12px rgba(0, 0, 0, .35); --backdrop-opacity: .32; }
+html.md3 ion-modal.yh-sheet .sheet { padding: 12px 16px calc(var(--safe-bottom) + 16px); animation-timing-function: cubic-bezier(.05, .7, .1, 1); }
+html.md3 ion-modal.yh-sheet .sheet::before { content: ""; display: block; width: 32px; height: 4px; border-radius: 2px; background: var(--md-on-surface-variant); opacity: .4; margin: 4px auto 20px; }
+html.md3 .sheet p { font-size: 14px; line-height: 20px; letter-spacing: .25px; color: var(--md-on-surface-variant); }
+html.md3 ion-alert {
+    --background: var(--md-surface-high);
+    --max-width: 560px;
+    --min-width: 280px;
+    --backdrop-opacity: .32;
+    font-family: var(--md-font);
+}
+html.md3 ion-alert .alert-wrapper { border-radius: 28px; box-shadow: 0 4px 12px rgba(0, 0, 0, .35); padding: 8px 0 4px; }
+html.md3 ion-alert .alert-head { padding: 20px 24px 12px; text-align: left; }
+html.md3 ion-alert .alert-title { font: 400 24px/32px var(--md-font); color: var(--md-on-surface); }
+html.md3 ion-alert .alert-message { padding: 0 24px 16px; font: 400 14px/20px var(--md-font); letter-spacing: .25px; color: var(--md-on-surface-variant); }
+html.md3 ion-alert .alert-button-group { padding: 8px 16px 16px; gap: 8px; }
+html.md3 ion-alert .alert-button { color: var(--md-primary); font: 500 14px/20px var(--md-font); letter-spacing: .1px; text-transform: none; border-radius: 20px; padding: 10px 12px; min-height: 40px; }
+html.md3 ion-alert .alert-button.danger, html.md3 ion-alert .alert-button.alert-button-role-destructive { color: var(--md-error); }
+
+/* ---------- misc ---------- */
+html.md3 ion-skeleton-text.skeleton { border-radius: 12px; --background: var(--md-surface-container); }
+html.md3 .netwarn { border-radius: 12px; background: rgba(243, 192, 107, .14); color: var(--md-warning); font-size: 14px; }
+html.md3 .empty .ic { color: var(--md-outline); }
+html.md3 .msg { border-radius: 20px; background: var(--md-surface-high); }
+html.md3 .msg.me { background: var(--md-primary-container); color: var(--md-on-primary-container); border-bottom-right-radius: 4px; }
+html.md3 .msg.staff { border-bottom-left-radius: 4px; }
+html.md3 .composer ion-button.round { --background: var(--md-primary); background: transparent; --color: var(--md-on-primary); border-radius: 16px; --border-radius: 16px; width: 56px; height: 56px; }
+html.md3 .composer ion-button.round .ic { color: var(--md-on-primary); }
+html.md3 .login .logo { border-radius: 28px; }
+html.md3 .prose { color: var(--md-on-surface-variant); font-size: 14px; line-height: 20px; letter-spacing: .25px; }
+html.md3 .prose code, html.md3 .prose pre { background: var(--md-surface-high); }
+html.md3 .prose blockquote { border-left-color: var(--md-primary); }
+
+/* screen change: M3 shared axis (horizontal) */
+html.md3 .screen.sub { animation: md-push .3s cubic-bezier(.2, 0, 0, 1); }
+html.md3 .screen.leaving { animation: md-pop .2s cubic-bezier(.3, 0, 1, 1) forwards; }
+@keyframes md-push { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes md-pop { to { transform: translateX(30px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html.md3 .screen.sub, html.md3 .screen.leaving { animation: none; } }

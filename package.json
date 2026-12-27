@@ -2,9 +2,10 @@
   "name": "yourhoster-app",
   "version": "1.0.0",
   "private": true,
-  "description": "Your Hoster App f\u00fcr Android und iPhone",
+  "description": "Your Hoster App für Android und iPhone",
   "scripts": {},
   "dependencies": {
+    "@capacitor-firebase/analytics": "^9.0.0",
     "@capacitor/android": "^9.2.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/browser": "^9.0.2",

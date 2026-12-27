@@ -511,6 +511,9 @@ ion-modal.yh-sheet .sheet {
 .spin { animation: rot 1s linear infinite; }
 @keyframes rot { to { transform: rotate(360deg); } }
 
+/* ---------- page margins (phone) ---------- */
+.yh-content { --padding-start: 18px; --padding-end: 18px; }
+
 /* ---------- desktop / tablet: centred column ---------- */
 @media (min-width: 700px) {
     .yh-content {
@@ -587,3 +590,9 @@ ion-list.check-list ion-item { --padding-start: 0; --padding-end: 0; --min-heigh
 
 /* push settings */
 .card.note { font-size: 15px; line-height: 1.5; color: var(--muted); border: 1px solid rgba(255, 255, 255, .06); }
+
+/* sign-in: Google / Discord / Apple */
+.login .or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 20px 0 8px; }
+.login .or::before, .login .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.login ion-button.social { margin: 8px 0 0; }
+.login ion-button.social .sso { font-size: 18px; margin-right: 10px; }

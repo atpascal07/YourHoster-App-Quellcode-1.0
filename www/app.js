@@ -3,7 +3,7 @@
 (() => {
     'use strict';
 
-    const VERSION = '2.0.1';
+    const VERSION = '2.1.0';
     const DEFAULT_API = 'https://yourhoster.at/api/v1/app';
     const API = (() => { try { return localStorage.getItem('yh-api') || DEFAULT_API; } catch { return DEFAULT_API; } })();
     const WEB = API.replace(/\/api\/v1\/app\/?$/, '');
@@ -17,7 +17,12 @@
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => [...r.querySelectorAll(s)];
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(window.ICONS || {})[n] || ''}</svg>`;
+    /** Android gets Material Design 3 (navigation bar, Material Symbols, filled fields); iPhone keeps its own look */
+    const MD3 = platform === 'android' || /[?&]md3\b/.test(location.search);
+    if (MD3) { document.documentElement.classList.add('md3'); document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#111318'); }
+    const mdIcon = (d, cls) => `<svg class="ic md ${cls}" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true">${d}</svg>`;
+    const icon = (n, cls = '') => (MD3 && (window.ICONS_MD || {})[n]) ? mdIcon(window.ICONS_MD[n], cls)
+        : `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(window.ICONS || {})[n] || ''}</svg>`;
     const bytes = (b) => { b = Number(b) || 0; if (b < 1024 ** 2) return (b / 1024).toFixed(0) + ' KB'; if (b < 1024 ** 3) return (b / 1024 ** 2).toFixed(0) + ' MB'; return (b / 1024 ** 3).toFixed(1).replace('.', ',') + ' GB'; };
     const uptime = (s) => { s = Number(s) || 0; const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d} T ${h} Std` : h ? `${h} Std ${m} Min` : `${m} Min`; };
     const haptic = () => { try { P.Haptics?.impact({ style: 'LIGHT' }); } catch {} };
@@ -65,7 +70,10 @@
         const t = document.createElement('ion-toast');
         t.message = String(text ?? '');
         t.duration = 3200;
-        t.position = 'top';
+        // Android: a Material snackbar at the bottom, above the navigation bar
+        const bar = MD3 ? document.getElementById('yh-tabbar') : null;
+        t.position = MD3 ? 'bottom' : 'top';
+        if (bar && !bar.classList.contains('hidden')) t.positionAnchor = bar;
         t.cssClass = err ? 'yh-toast err' : 'yh-toast';
         document.body.appendChild(t);
         toastEl = t;
@@ -110,7 +118,7 @@
     }
 
     async function api(path, opts = {}) {
-        const headers = { Accept: 'application/json' };
+        const headers = { Accept: 'application/json', 'X-YH-App': `${platform === 'ios' ? 'ios' : platform === 'android' ? 'android' : 'web'}/${VERSION}` };
         if (token) headers.Authorization = 'Bearer ' + token;
         if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
         const res = await fetchT(API + path, { method: opts.method || 'GET', headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined }, opts.timeout || 20000);
@@ -154,6 +162,47 @@
         finally { delete f.dataset.busy; try { if (btn) btn.disabled = false; } catch {} }
     };
 
+    const SSO_ICON = {
+        google: '<svg class="ic sso" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.2 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/></svg>',
+        discord: '<svg class="ic sso" viewBox="0 0 24 24" fill="#5865F2" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>',
+        apple: '<svg class="ic sso" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.3.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1.1-2.8-4.1zM13.9 5.1c.7-.9 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1.1 3 1.1.1 2.2-.6 3-1.4z"/></svg>',
+    };
+
+    /* ---------- usage statistics: Firebase Analytics, Android only, only after the user says yes ---------- */
+    const analytics = {
+        on: false,
+        available: () => native && platform === 'android' && !!P.FirebaseAnalytics,
+        /** 'yes' | 'no' | null (not asked yet) */
+        choice: () => store.get('analytics_consent'),
+        async apply(yes) {
+            this.on = !!yes && this.available();
+            if (!this.available()) return;
+            const st = yes ? 'GRANTED' : 'DENIED';
+            try {
+                // advertising stays off in every case, only anonymous usage counting can be switched on
+                await P.FirebaseAnalytics.setConsent({ analyticsStorage: st, adStorage: 'DENIED', adUserData: 'DENIED', adPersonalization: 'DENIED' });
+                await P.FirebaseAnalytics.setEnabled({ enabled: !!yes });
+                if (!yes) await P.FirebaseAnalytics.resetAnalyticsData();
+            } catch {}
+        },
+        async set(yes) { await store.set('analytics_consent', yes ? 'yes' : 'no'); await this.apply(yes); },
+        async init() { if (this.available()) await this.apply((await this.choice()) === 'yes'); },
+        screen(name) { if (this.on) P.FirebaseAnalytics.setCurrentScreen({ screenName: name, screenClassOverride: name }).catch(() => {}); },
+        event(name, params = {}) { if (this.on) P.FirebaseAnalytics.logEvent({ name, params }).catch(() => {}); },
+        /** asks once, after the first sign-in; never blocks the app */
+        async askOnce() {
+            if (!this.available() || (await this.choice())) return;
+            sheet(`<h3>Darf die App mitzählen?</h3>
+                <p>Wir würden gern anonym sehen, welche Bereiche der App benutzt werden und wo sie hängt, damit wir sie verbessern können. Dafür nutzen wir Google Firebase Analytics.</p>
+                <p class="small muted">Gezählt werden nur aufgerufene Bereiche, App-Version und Gerätetyp. Keine Werbung, keine Werbe-ID, nichts aus deinen Servern oder Dateien. Du kannst das jederzeit unter Konto › Nutzungsstatistik ändern.</p>
+                <div class="btn-row"><ion-button class="btn ghost" data-no>Nein danke</ion-button><ion-button class="btn" data-yes>Erlauben</ion-button></div>`, (sh, close) => {
+                $('[data-yes]', sh).addEventListener('click', async () => { await this.set(true); this.event('analytics_opt_in'); close(); toast('Danke! Du kannst das unter Konto ändern.'); });
+                $('[data-no]', sh).addEventListener('click', async () => { await this.set(false); close(); });
+            }, async () => { if (!(await this.choice())) await store.set('analytics_consent', 'no'); });
+        },
+    };
+    const screenName = (fn) => String(fn?.name || 'screen').replace(/Screen$/, '');
+
     async function openExternal(url) {
         try { if (P.Browser) return await P.Browser.open({ url, presentationStyle: 'popover' }); } catch {}
         window.open(url, '_blank', 'noopener');
@@ -188,7 +237,11 @@
         if (!bar) {
             bar = document.createElement('ion-tab-bar');
             bar.className = 'tabbar';
-            bar.innerHTML = TABS.map(([id, label, ic]) => `<ion-tab-button data-tab="${id}" tab="${id}">${icon(ic)}<span>${label}</span></ion-tab-button>`).join('');
+            bar.id = 'yh-tabbar';
+            bar.innerHTML = TABS.map(([id, label, ic]) => MD3
+                // M3 navigation bar: the icon sits in a pill (active indicator), filled when selected
+                ? `<ion-tab-button data-tab="${id}" tab="${id}"><span class="ind">${icon(ic, 'off')}${(window.ICONS_MD_FILL || {})[ic] ? mdIcon(window.ICONS_MD_FILL[ic], 'on') : icon(ic, 'on')}</span><span class="lbl">${label}</span></ion-tab-button>`
+                : `<ion-tab-button data-tab="${id}" tab="${id}">${icon(ic)}<span>${label}</span></ion-tab-button>`).join('');
             bar.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { haptic(); showTab(b.dataset.tab); } });
             document.body.appendChild(bar);
         }
@@ -210,6 +263,7 @@
         app().innerHTML = '';
         tabbar(true);
         const el = newScreen(false);
+        analytics.screen('tab_' + id);
         await TABS.find((t) => t[0] === id)[3](el);
     }
 
@@ -217,6 +271,7 @@
         clearTimers();
         const el = newScreen(true);
         stack.push({ el, fn, args });
+        analytics.screen(screenName(fn));
         await fn(el, ...args);
     }
 
@@ -248,7 +303,10 @@
     }
 
     /* Ionic page shell: header (back/actions) + scrollable content */
-    const hdr = (back = '', actions = '') => `<ion-header class="yh-header"><ion-toolbar>${back ? `<ion-buttons slot="start"><ion-button class="yh-back" data-back>${icon('chevron-left')}<span>${esc(back)}</span></ion-button></ion-buttons>` : ''}${actions ? `<ion-buttons slot="end">${actions}</ion-buttons>` : ''}</ion-toolbar></ion-header>`;
+    const backButton = (back) => MD3
+        ? `<ion-button class="yh-back" data-back aria-label="Zurück zu ${esc(back)}">${icon('arrow-left')}</ion-button>`
+        : `<ion-button class="yh-back" data-back>${icon('chevron-left')}<span>${esc(back)}</span></ion-button>`;
+    const hdr = (back = '', actions = '') => `<ion-header class="yh-header"><ion-toolbar>${back ? `<ion-buttons slot="start">${backButton(back)}</ion-buttons>` : ''}${actions ? `<ion-buttons slot="end">${actions}</ion-buttons>` : ''}</ion-toolbar></ion-header>`;
     const page = (inner) => `<ion-content class="yh-content">${inner}</ion-content>`;
     const backBtn = (label = 'Zurück') => hdr(label);
     const roundBtn = (attr, ic, label) => `<ion-button class="round" type="button" ${attr} aria-label="${esc(label)}">${icon(ic)}</ion-button>`;
@@ -288,6 +346,47 @@
     }
 
     /* ---------- login ---------- */
+    async function signedIn(res, method) {
+        token = res.token;
+        me = res.user;
+        await store.set('token', token);
+        widgetSave();
+        haptic();
+        analytics.event('login', { method });
+        await showTab('overview');
+        setupPush();
+        desktopPoll();
+        setTimeout(() => analytics.askOnce(), 1500);
+    }
+
+    /* ---------- Google / Discord / Apple: sign in in the browser, come back with a one-time code (PKCE) ---------- */
+    const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    async function browserLogin(provider) {
+        if (!crypto?.subtle) throw new Error('Dein Gerät unterstützt diese Anmeldung nicht. Melde dich mit E-Mail und Passwort an.');
+        const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+        const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+        await store.set('pkce', JSON.stringify({ verifier, at: Date.now() }));
+        await openExternal(`${WEB}/app-login?challenge=${challenge}&provider=${encodeURIComponent(provider)}`);
+    }
+    let finishing = false;
+    async function finishBrowserLogin(url) {
+        const code = new URL(url.replace(/^yourhoster:\/\//, 'https://x/')).searchParams.get('code');
+        if (!code || finishing || token) return;
+        finishing = true;
+        try { P.Browser?.close(); } catch {}
+        try {
+            const saved = JSON.parse((await store.get('pkce')) || 'null');
+            await store.del('pkce');
+            if (!saved?.verifier || Date.now() - saved.at > 15 * 60_000) throw new Error('Die Anmeldung ist abgelaufen. Bitte versuch es nochmal.');
+            const res = await api('/login/code', { method: 'POST', body: { code, verifier: saved.verifier, device: deviceName() } });
+            await signedIn(res, 'browser');
+        } catch (ex) {
+            if (!token) loginScreen();
+            toast(ex.message || 'Die Anmeldung hat nicht geklappt.', true);
+        } finally { finishing = false; }
+    }
+    const isAuthUrl = (u) => /^yourhoster:\/\/auth\b/.test(String(u || ''));
+
     function loginScreen() {
         clearTimers();
         app().innerHTML = '';
@@ -304,11 +403,16 @@
             <div class="error-text" data-err></div>
             <ion-button class="btn" type="submit" expand="block">Anmelden</ion-button>
             <div class="links"><a href="#" data-web="/forgot-password">Passwort vergessen?</a><a href="#" data-web="/register">Konto erstellen</a></div>
-            <p class="muted small center" style="margin-top:18px">Mit Discord, Google oder Apple registriert? Die App braucht ein Passwort: <a href="#" data-web="/security#password">im Panel festlegen</a>.</p>
+            <div class="or"><span>oder</span></div>
+            <ion-button class="btn ghost social google" expand="block" data-sso="google" type="button">${SSO_ICON.google}Mit Google anmelden</ion-button>
+            <ion-button class="btn ghost social discord" expand="block" data-sso="discord" type="button">${SSO_ICON.discord}Mit Discord anmelden</ion-button>
+            ${platform === 'ios' ? `<ion-button class="btn ghost social apple" expand="block" data-sso="apple" type="button">${SSO_ICON.apple}Mit Apple anmelden</ion-button>` : ''}
+            <p class="muted small center" style="margin-top:14px">Google und Discord öffnen kurz den Browser, danach geht es automatisch zurück in die App.</p>
         </form>`);
         const form = $('form', el);
         bindEnter(form);
         $$('[data-web]', el).forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openExternal(WEB + a.dataset.web); }));
+        $$('[data-sso]', el).forEach((b) => b.addEventListener('click', () => { haptic(); browserLogin(b.dataset.sso).catch((ex) => toast(ex.message || 'Das ging gerade nicht.', true)); }));
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = form.querySelector('[type=submit]');
@@ -327,14 +431,7 @@
                     err.textContent = '';
                     return;
                 }
-                token = res.token;
-                me = res.user;
-                await store.set('token', token);
-                widgetSave();
-                haptic();
-                await showTab('overview');
-                setupPush();
-                desktopPoll();
+                await signedIn(res, step === 'code' ? 'password_2fa' : 'password');
             } catch (ex) {
                 err.textContent = ex.message;
                 if (ex.data?.two_factor) { step = 'code'; $('[data-code]', form).hidden = false; }
@@ -1384,6 +1481,7 @@
                 ${navRow('data-go="notes"', 'bell', 'Mitteilungen', d.unread ? `${d.unread} ungelesen` : 'Alles gelesen')}
                 ${navRow('data-push', 'send', desktop ? 'Windows-Benachrichtigungen' : 'Push-Mitteilungen', pushState())}
                 ${navRow('data-alerts', 'alert-triangle', 'Server-Warnungen', d.server_alerts ? 'An: bei Absturz, vollem Speicher, Backup-Fehler' : 'Aus')}
+                ${analytics.available() ? navRow('data-stats', 'bar-chart', 'Nutzungsstatistik', analytics.on ? 'An: anonym, ohne Werbung' : 'Aus') : ''}
             </ion-list>
             <ion-list lines="full" class="card tight">
                 ${navRow('data-go="profile"', 'user', 'Profil', 'Name, E-Mail, Bild')}
@@ -1409,6 +1507,15 @@
         $('[data-alerts]', body).addEventListener('click', async () => {
             try { const r = await api('/alerts', { method: 'PUT', body: { server_alerts: !d.server_alerts } }); toast(r.message); haptic(); refresh(); } catch (e) { toast(e.message, true); }
         });
+        $('[data-stats]', body)?.addEventListener('click', () => sheet(`<h3>Nutzungsstatistik</h3>
+            <p>Mit deiner Zustimmung zählt die App anonym über Google Firebase Analytics, welche Bereiche benutzt werden, dazu App-Version und Gerätetyp. Das hilft uns, die App zu verbessern.</p>
+            <p class="small muted">Keine Werbung, keine Werbe-ID, keine Inhalte deiner Server. Beim Ausschalten werden die gesammelten Daten auf diesem Gerät zurückgesetzt. Mehr in der Datenschutzerklärung.</p>
+            <ion-list lines="none" class="card tight"><ion-item class="row check"><span class="rb"><span class="rt">Anonym mitzählen</span><span class="rs">${analytics.on ? 'Ist an' : 'Ist aus'}</span></span><ion-toggle slot="end" data-tg ${analytics.on ? 'checked' : ''} aria-label="Nutzungsstatistik"></ion-toggle></ion-item></ion-list>
+            <div class="btn-row"><ion-button class="btn ghost" data-privacy>Datenschutz</ion-button><ion-button class="btn" data-x>Fertig</ion-button></div>`, (sh, close) => {
+            $('[data-tg]', sh).addEventListener('ionChange', async (e) => { await analytics.set(!!e.detail.checked); haptic(); toast(e.detail.checked ? 'Nutzungsstatistik an' : 'Nutzungsstatistik aus, Daten zurückgesetzt'); $('.rs', sh).textContent = e.detail.checked ? 'Ist an' : 'Ist aus'; });
+            $('[data-privacy]', sh).addEventListener('click', () => openExternal(WEB + '/legal/privacy'));
+            $('[data-x]', sh).addEventListener('click', close);
+        }, refresh));
         $$('[data-web]', body).forEach((b) => b.addEventListener('click', () => openExternal(WEB + b.dataset.web)));
         $('[data-out]', body).addEventListener('click', () => ask({ title: 'Abmelden?', text: 'Du kannst dich jederzeit wieder anmelden.', button: 'Abmelden', submit: async () => ({}) }).then((r) => r && signOut()));
     }
@@ -1933,16 +2040,23 @@
             });
             P.App?.addListener('resume', () => { if (!token) return; widgetRefresh(); if (!hasDraft()) refresh(); });
             // links from the home screen widget: yourhoster://open/servers/<id>
-            P.App?.addListener('appUrlOpen', (e) => { if (token) openWidgetUrl(e?.url); });
+            P.App?.addListener('appUrlOpen', (e) => { if (isAuthUrl(e?.url)) return finishBrowserLogin(e.url); if (token) openWidgetUrl(e?.url); });
         } catch {}
         window.addEventListener('offline', () => toast('Keine Internetverbindung', true));
+        await analytics.init();
         token = await store.get('token');
         try { P.SplashScreen?.hide(); } catch {}
-        if (!token) return loginScreen();
+        if (!token) {
+            loginScreen();
+            // the app may have been closed while the browser was open: the sign-in link then starts it
+            try { const l = await P.App?.getLaunchUrl?.(); if (isAuthUrl(l?.url)) finishBrowserLogin(l.url); } catch {}
+            return;
+        }
         await showTab('overview');
         setupPush();
         desktopPoll();
         widgetSave();
+        setTimeout(() => analytics.askOnce(), 1500);
         try { const l = await P.App?.getLaunchUrl?.(); if (l?.url) openWidgetUrl(l.url); } catch {}
     }
 
